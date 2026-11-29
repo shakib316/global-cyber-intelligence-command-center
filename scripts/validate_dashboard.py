@@ -482,7 +482,7 @@ if not renderer_path.exists():
 ast.parse(renderer_path.read_text(encoding="utf-8"), filename=str(renderer_path))
 with tempfile.TemporaryDirectory() as temp_dir:
     fixture_report = Path(temp_dir) / "briefing.md"
-    fixture = subprocess.run([sys.executable, str(renderer_path), str(snapshot_path), str(fixture_report)], capture_output=True, text=True)
+    fixture = subprocess.run([sys.executable, str(renderer_path), str(root / "intel" / pointer["snapshot"]), str(fixture_report)], capture_output=True, text=True)
     if fixture.returncode:
         raise SystemExit("Canonical daily briefing renderer regression test failed: " + fixture.stdout + fixture.stderr)
     fixture_text = fixture_report.read_text(encoding="utf-8")
