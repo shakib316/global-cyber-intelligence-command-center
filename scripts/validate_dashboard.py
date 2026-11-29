@@ -462,8 +462,32 @@ daily_report_path = root / "intel" / pointer.get("report", "")
 if not daily_report_path.exists():
     raise SystemExit("Latest daily intelligence report is missing")
 daily_report = daily_report_path.read_text(encoding="utf-8")
-if "Fix / remediation:" not in daily_report or "Business background / implications:" not in daily_report:
-    raise SystemExit("Daily report is missing adjacent threat remediation or business context")
+briefing_sections = (
+    "## Executive assessment",
+    "## 1) YESTERDAY'S THREATS",
+    "## 2) TODAY'S THREATS",
+    "## 3) CYBERSECURITY BUSINESS & INDUSTRY NEWS",
+    "## 4) ACTION CHECKLIST",
+    "## 5) QUIET-DAY / VERIFICATION NOTE",
+)
+briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Microsoft Sentinel KQL detection query | Source links/confidence |"
+missing_briefing = [section for section in briefing_sections if section not in daily_report]
+if missing_briefing or briefing_table not in daily_report:
+    raise SystemExit("Latest daily report does not match the 25 November briefing baseline: " + ", ".join(missing_briefing or ["missing nine-column threat table"]))
+if "## Feed health" in daily_report or "## Advisories, campaigns and research" in daily_report:
+    raise SystemExit("Raw collector/feed-health dump must not be published as the daily briefing")
+renderer_path = root / "scripts/render_daily_briefing.py"
+if not renderer_path.exists():
+    raise SystemExit("Canonical daily briefing renderer is missing")
+ast.parse(renderer_path.read_text(encoding="utf-8"), filename=str(renderer_path))
+with tempfile.TemporaryDirectory() as temp_dir:
+    fixture_report = Path(temp_dir) / "briefing.md"
+    fixture = subprocess.run([sys.executable, str(renderer_path), str(snapshot_path), str(fixture_report)], capture_output=True, text=True)
+    if fixture.returncode:
+        raise SystemExit("Canonical daily briefing renderer regression test failed: " + fixture.stdout + fixture.stderr)
+    fixture_text = fixture_report.read_text(encoding="utf-8")
+    if any(section not in fixture_text for section in briefing_sections) or briefing_table not in fixture_text:
+        raise SystemExit("Canonical daily briefing renderer failed the required baseline structure")
 if 'f"- EPSS context: {format_epss_context(x)} — FIRST.org; not an asset-specific risk score",' not in collector_source:
     raise SystemExit("EPSS context must be emitted as a separate daily-report list item")
 snapshot_path = root / "intel" / pointer["snapshot"]
