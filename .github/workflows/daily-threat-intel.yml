@@ -7,7 +7,8 @@ on:
       - "scripts/validate_dashboard.py"
       - "scripts/validate_detection_queries.py"
   schedule:
-    - cron: "30 3 * * *" # 09:00 Asia/Kolkata
+    - cron: "17 3 * * *" # Primary run: 08:47 Asia/Kolkata
+    - cron: "17 4 * * *" # Backup run: 09:47 Asia/Kolkata; skips if today is already collected
   workflow_dispatch:
   pull_request:
     paths:
@@ -43,27 +44,54 @@ jobs:
 
   collect:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    outputs:
+      needs_update: ${{ steps.freshness.outputs.needs_update }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Check whether today's IST snapshot already exists
+        id: freshness
+        shell: bash
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != "schedule" ]; then
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          today="$(TZ=Asia/Kolkata date +%F)"
+          current="$(jq -r '.date_ist // empty' intel/latest.json 2>/dev/null || true)"
+          echo "Today (IST): $today"
+          echo "Latest snapshot (IST): $current"
+          if [ "$current" = "$today" ]; then
+            echo "Today's snapshot already exists; this scheduled run will be a safe no-op."
+            echo "needs_update=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Today's snapshot is missing; collection is required."
+            echo "needs_update=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-python@v5
+        if: steps.freshness.outputs.needs_update == 'true'
         with:
           python-version: "3.12"
       - uses: actions/setup-node@v4
+        if: steps.freshness.outputs.needs_update == 'true'
         with:
           node-version: "20"
       - name: Collect public advisories, research feeds and CISA KEV
+        if: steps.freshness.outputs.needs_update == 'true'
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         run: python scripts/collect_threat_intel.py
       - name: Validate newly collected intelligence snapshot and dashboard
+        if: steps.freshness.outputs.needs_update == 'true'
         run: python scripts/validate_dashboard.py
       - name: Run static detection query quality checks
+        if: steps.freshness.outputs.needs_update == 'true'
         run: python scripts/validate_detection_queries.py
       - name: Commit dated intelligence artifacts with conflict recovery
+        if: steps.freshness.outputs.needs_update == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -95,7 +123,7 @@ jobs:
           echo "Unable to publish intelligence artifacts after three conflict-recovery attempts."
           exit 1
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.collect.outputs.needs_update == 'true'
     needs: collect
     runs-on: ubuntu-latest
     timeout-minutes: 10
