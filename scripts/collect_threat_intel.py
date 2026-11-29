@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
+# The renderer is mandatory: collection cannot publish the raw feed dump.
 from urllib.parse import urljoin, urlparse, urlencode
 
 ROOT=Path(__file__).resolve().parents[1]
