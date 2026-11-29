@@ -4,6 +4,7 @@ on:
   push:
     paths:
       - "scripts/collect_threat_intel.py"
+      - "scripts/render_daily_briefing.py"
       - "scripts/validate_dashboard.py"
       - "scripts/validate_detection_queries.py"
   schedule:
