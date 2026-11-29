@@ -5,6 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
 from pathlib import Path
+import subprocess
 from urllib.parse import urljoin, urlparse, urlencode
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -949,6 +950,8 @@ def main():
         "- Feed failures and quiet periods do not mean absence of threats; report timestamps are IST and machine timestamps in JSON are UTC.",
         "",f"Raw evidence: [JSON snapshot](../../../snapshots/{DAY[:4]}/{DAY[5:7]}/{DAY[8:10]}.json)."]
     (ROOT/report).write_text("\n".join(lines)+"\n",encoding="utf-8")
+    # Always replace the raw collector dump with the canonical 25 November-style briefing.
+    subprocess.run([sys.executable,str(ROOT/"scripts/render_daily_briefing.py"),str(ROOT/snapshot),str(ROOT/report)],check=True)
     enriched_threats=sum(x.get("enrichment_status")=="enriched" for x in items)
     enriched_business=sum(x.get("enrichment_status")=="enriched" for x in business_items)
     print(f"Source-page enrichment: threats {enriched_threats}/{len(items)}; business {enriched_business}/{len(business_items)}")
