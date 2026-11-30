@@ -73,3 +73,5 @@ def main():
  if missing or HEADER not in out:raise SystemExit("Baseline report structure failed: "+", ".join(missing or ["missing table"]))
  print(f"Rendered canonical daily briefing: {path} ({len(out)} characters)")
 if __name__=="__main__":raise SystemExit(main())
+
+# The daily workflow also watches this file so an explicit renderer update can trigger collection.
