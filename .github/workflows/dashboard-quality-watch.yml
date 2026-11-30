@@ -18,6 +18,7 @@ on:
     - cron: "*/10 * * * *"
   workflow_dispatch:
 permissions:
+  actions: write
   contents: read
 concurrency:
   group: dashboard-quality-watch
@@ -31,5 +32,26 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Recover a missed daily collection schedule
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          today="$(TZ=Asia/Kolkata date +%F)"
+          latest="$(jq -r '.date_ist // empty' intel/latest.json 2>/dev/null || true)"
+          echo "Today (IST): ${today}"
+          echo "Latest snapshot (IST): ${latest}"
+          if [ "${latest}" = "${today}" ]; then
+            echo "Today's intelligence is already published; no recovery dispatch needed."
+            exit 0
+          fi
+          active="$(gh run list --workflow daily-threat-intel.yml --branch main --json status --jq '[.[] | select(.status == "queued" or .status == "in_progress")] | length')"
+          if [ "${active}" -gt 0 ]; then
+            echo "A daily collection run is already queued or running; not dispatching a duplicate."
+            exit 0
+          fi
+          echo "No current-day snapshot and no active collection run. Dispatching recovery run."
+          gh workflow run daily-threat-intel.yml --ref main
       - name: Validate dashboard and latest data
         run: python scripts/validate_dashboard.py
