@@ -1,8 +1,8 @@
 {
-  "date_utc": "2026-12-04",
-  "date_ist": "2026-12-05",
-  "retrieved_at": "2026-12-04T22:42:33Z",
-  "retrieved_at_ist": "2026-12-05 04:12:33 IST",
-  "snapshot": "snapshots/2026/12/05.json",
-  "report": "daily/2026/12/05.md"
+  "date_utc": "2026-12-05",
+  "date_ist": "2026-12-06",
+  "retrieved_at": "2026-12-05T20:57:14Z",
+  "retrieved_at_ist": "2026-12-06 02:27:14 IST",
+  "snapshot": "snapshots/2026/12/06.json",
+  "report": "daily/2026/12/06.md"
 }
