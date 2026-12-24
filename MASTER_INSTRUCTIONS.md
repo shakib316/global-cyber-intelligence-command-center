@@ -149,29 +149,34 @@ Remediation rules:
 
 ## 9. Detection engineering standard
 
-The daily briefing and dashboard should make detection actionable by naming the required telemetry, relevant fields/behaviours, assumptions and limitations.
+**Sigma YAML is the only rule-authoring standard in this repository.** KQL, SPL, YARA-L and vendor-specific query languages must not be authored, stored or displayed as active detection rules. Historical reports may retain original query text as immutable audit records; new reports and dashboard rule content must use Sigma.
 
-**Current repository query-library scope is Microsoft Sentinel / Defender KQL only.** Do not add SPL or YARA-L variants to the current query library unless this governing instruction and the reporting standard are explicitly revised. Future expansion to Splunk SPL and Google SecOps YARA-L may be planned as a separate approved capability; do not silently mix it into the current KQL-only standard.
+Follow the official Sigma Rule Specification (currently 2.1.0): https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html. Use .yml files, unique UUIDv4 identifiers, lowercase YAML keys, a supported logsource, readable detection selections and an explicit condition.
 
 Detection requirements:
-- Never claim a query was executed, validated or deployed unless that action actually occurred and evidence is available.
-- Never present assumed tables or fields as tenant-confirmed. Mark assumptions and prerequisites.
-- Name telemetry requirements and explain when a query cannot detect activity outside the tenant or without required data.
-- A query must have a unique ID, purpose, source/table, assumed schema, maturity, query text and interpretation/tuning notes.
-- No misleading placeholder query when no meaningful customer-side detection exists.
-- Query references in the threat table/write-up must resolve to the matching full query; no orphan query or dangling reference.
+- Every rule must have a unique UUID, concise title, status, description, references, date/modified, logsource, detection, falsepositives, level and ATT&CK tags only where evidence supports the mapping.
+- Add useful YAML comments for telemetry assumptions, field mapping, prerequisites, known limitations, tuning guidance and deliberate heuristics.
+- Prefer Sigma taxonomy fields and common logsource categories. Document backend-specific field mapping rather than hard-coding a SIEM query.
+- Do not invent log fields or claim a schema is tenant-confirmed. Label custom/vendor-specific mappings as assumptions in comments and logsource.definition.
+- Distinguish event detections from hunting heuristics, inventory pivots and business-process analytics. Do not disguise a non-event inventory lookup as a Sigma detection.
+- Use Sigma correlation rules when a multi-event sequence is genuinely required and the event sources can be represented accurately.
+- Keep rules platform-neutral. Backend conversion (for example through pySigma) is a separate deployment step, not a second rule-authoring standard.
+- Never claim a rule was parsed, converted, executed, validated, lab-tested or deployed unless evidence exists.
+- Each rule must state required telemetry, expected fields, false positives, tuning notes and interpretation guidance.
+- Rule references in threat write-ups must resolve to the matching Sigma rule; no orphan rules or dangling references.
 
-Maturity labels:
-- **Draft:** not validated in target tenant.
-- **Schema-checked:** table and field assumptions checked against target tenant.
-- **Syntax-validated:** parsed by an appropriate Kusto parser or Sentinel editor.
-- **Lab-tested:** positive and negative test events executed and reviewed.
-- **Production-approved:** reviewed, tuned, owned and approved for deployment.
-- **Retired:** no longer recommended.
+Maturity labels used in GCI metadata/comments:
+- Draft: initial authoring; assumptions not yet verified.
+- Schema-checked: source event schema and field mapping checked against intended telemetry.
+- Sigma-validated: parsed against the official Sigma schema / pySigma tooling.
+- Backend-converted: converted with a named backend and conversion pipeline; this does not prove execution.
+- Lab-tested: positive and negative test events executed and reviewed.
+- Production-approved: reviewed, tuned, owned and approved for deployment.
+- Retired: no longer recommended.
 
-Static lint is not official Kusto parser validation, tenant schema validation, behavioural testing or production approval.
+Static YAML checks are not Sigma schema validation. pySigma validation is not backend execution, tenant schema validation or behavioural testing.
 
-Full KQL queries in Markdown reports must use a fenced code block opened with ```kql and closed with ``` on its own line. Each query must be in its own clearly titled/expandable block within the threat section. Do not use malformed/mixed fences or put query text inside Markdown tables.
+The active library lives under detection-queries/sigma/ and is grouped by use case, not SIEM vendor. Historical KQL files must be removed from the active library after migration. Do not convert a query mechanically if the underlying behaviour cannot be expressed accurately in Sigma; document it as retired/non-portable and explain why.
 
 ## 10. Mandatory daily briefing format
 
@@ -188,7 +193,7 @@ Use one row per distinct incident/vulnerability. Columns, in this exact order:
 5. Urgency / verified exploitation / KEV status
 6. How to detect
 7. How to fix
-8. Microsoft Sentinel KQL detection query reference
+8. Sigma rule reference (rule ID and purpose)
 9. Source links / confidence
 
 Keep cells concise. Use **None disclosed** or **Not disclosed** rather than inventing facts. Query cell contains a short query ID and purpose; full query is in the query library below. If no meaningful customer-side detection exists, say so.
@@ -201,7 +206,7 @@ For each distinct threat use:
 - CVE / severity / KEV (verified only)
 - Detect (logs, event IDs, fields, behaviours and telemetry prerequisites)
 - Fix / contain (specific evidence-backed action)
-- KQL (query ID and purpose; full query below)
+- Sigma (rule ID and purpose; full rule below)
 - Confidence / attribution
 - Sources
 
@@ -230,7 +235,7 @@ If nothing qualifies, explicitly state **No material verified business developme
 Separate **Immediate — today** and **This week**. Each action must map to an item above, use a concrete verb and identify the asset/team/telemetry/decision needed. Avoid generic advice.
 
 ### F. Quiet-day and verification note
-State whether the day is quiet or material. Disclose source failures, unavailable pages, verification limits and unknowns. Say explicitly when no meaningful fix, IOC or KQL is available. Include a short acronym glossary when useful.
+State whether the day is quiet or material. Disclose source failures, unavailable pages, verification limits and unknowns. Say explicitly when no meaningful fix, IOC or Sigma rule is available. Include a short acronym glossary when useful.
 
 ## 11. Dashboard and user experience
 
@@ -259,7 +264,7 @@ Canonical artifacts:
 - `intel/snapshots/YYYY/MM/DD.json`: daily structured intelligence, source health, KEV and IOC-candidate data.
 - `intel/source-health-state.json`: per-source last attempt, last success and consecutive failure state.
 - `reports/YYYY/MM/DD.md`: analyst-facing dated briefing.
-- `detection-queries/`: current Microsoft Sentinel / Defender KQL query library.
+- `detection-queries/`: active Sigma YAML rule library.
 
 The browser dashboard loads the latest snapshot via `intel/latest.json`; historical reports come from the repository archive; query files are loaded from the repository as needed.
 
@@ -358,7 +363,7 @@ Prioritise work in this order unless a verified operational issue requires a dif
 - Treat [REPORTING_STANDARD.md](REPORTING_STANDARD.md) as the exact daily briefing/report layout.
 - Treat [INTELLIGENCE_QUALITY.md](INTELLIGENCE_QUALITY.md) as the evidence, vulnerability, remediation, EPSS/CVSS and detection-quality policy.
 - Treat [ARCHITECTURE.md](ARCHITECTURE.md) as the architecture, data-contract, security-boundary and deployment reference.
-- If instructions conflict, do not silently choose. Preserve the stricter evidence/privacy rule and raise the conflict for resolution. In particular, the current reporting standard's KQL-only scope takes precedence over any unapproved request to add SPL/YARA-L to the current report/query library.
+- If instructions conflict, do not silently choose. Preserve the stricter evidence/privacy rule and raise the conflict for resolution. In particular, Sigma YAML is the only active rule-authoring standard; platform-specific query languages are not stored as authored rules.
 - Be transparent about what is live, implemented, tested, skipped, stale, partially available or merely planned.
 - Never fabricate a threat, IOC, detection result, source, fix, company announcement, job-market fact or deployment status.
 - Keep the dashboard, reports, collector, schemas, tests and documentation consistent.
@@ -368,7 +373,7 @@ Prioritise work in this order unless a verified operational issue requires a dif
 
 These are not optional background reading; together they form the complete project standard:
 
-- [REPORTING_STANDARD.md](REPORTING_STANDARD.md) — exact daily report sections, threat table columns, threat write-ups, KQL formatting, business news, action checklist and publishing rules.
+- [REPORTING_STANDARD.md](REPORTING_STANDARD.md) — exact daily report sections, threat table columns, threat write-ups, Sigma rule presentation, business news, action checklist and publishing rules.
 - [INTELLIGENCE_QUALITY.md](INTELLIGENCE_QUALITY.md) — evidence/confidence, CVE extraction, remediation semantics, M&A classification, detection maturity, EPSS and CVSS enrichment.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — system flow, data artifacts, trust boundaries, security controls, deployment and validation limits.
 - [README.md](README.md) — project overview, live dashboard, implemented capabilities and user-facing status.
