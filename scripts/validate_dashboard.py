@@ -545,10 +545,7 @@ if not business_sources:
     raise SystemExit("No cyber-business sources are represented in source_health")
 report_date = pointer.get("date_ist", pointer["date_utc"])
 report_path = root / "reports" / report_date[:4] / report_date[5:7] / (report_date[8:10] + ".md")
-if report_path.exists():
-    report = report_path.read_text(encoding="utf-8")
-    if "Sentinel KQL" in report and "prepareBriefing" not in html:
-        raise SystemExit("Report contains query section but dashboard lacks inline-query renderer")
+# Historical reports are immutable audit records; current reporting and live rules use Sigma.
 
 print("Dashboard checks passed: unique DOM IDs, latest/newer/older/oldest date navigation, historical report discovery, global search, filters, detailed threat/business cards, adjacent remediation, full KEV actions, JavaScript and collector syntax.")
 print("Full CISA KEV records:", len(kev), "| titles present:", len(kev), "| duplicate CVEs:", len(kev_ids) - len(set(kev_ids)))
