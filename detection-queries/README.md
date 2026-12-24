@@ -1,89 +1,56 @@
-# Detection Query Library
+# Sigma Detection Rule Library
 
-A versioned, categorized library of Microsoft Sentinel / Defender KQL threat-hunting and detection queries. KQL is the only supported query format in this repository.
+**Authoring standard:** Sigma YAML only (Sigma Rule Specification 2.1.0).  
+**Dashboard:** Detection Queries tab in the [live GCI Command Center](https://shakib316.github.io/global-cyber-intelligence-command-center/).
 
-> **Safety and quality status:** Initial queries are **Draft / needs environment validation**. They have not been executed against your Sentinel workspace or tested against your tenant schemas. The 22-Nov-2026 report contains the source queries copied into this library. The report's threat claims and CVE details are not revalidated by copying its queries; verify threat intelligence independently before operational use.
+The library is grouped by defensive use case rather than SIEM vendor. Each rule is portable Sigma YAML; a SIEM-specific query is generated only as a separate deployment/conversion artifact.
 
-## Browse by technology
+## Browse by use case
 
-| Category | Folder | Focus |
+| Category | Folder | Coverage |
 |---|---|---|
-| Windows / Endpoint | [kql/windows](kql/windows/) | Defender endpoint process telemetry, browser and PowerShell behaviour |
-| Identity | [kql/identity](kql/identity/) | Entra ID privileged activity and application consent |
-| Linux | [kql/linux](kql/linux/) | SSH authentication failures and brute-force hunting |
-| Firewall / Network | [kql/firewall](kql/firewall/) | Rare or unusual destination hunting from firewall telemetry |
-| Network / Infrastructure | [kql/network](kql/network/) | Xen Orchestra, Wing FTP and OT/engineering egress hunts |
-| Cloud / Containers | [kql/cloud](kql/cloud/) | Kubernetes audit activity, secrets and pod creation |
-| Virtualization | [kql/virtualization](kql/virtualization/) | VMware vCenter syslog hunting |
-| Asset inventory | [kql/asset-inventory](kql/asset-inventory/) | Software inventory review for vulnerability exposure |
-| Business applications | [kql/business-applications](kql/business-applications/) | Payment beneficiary, approval-chain and payout changes |
+| Endpoint & Execution | [sigma/endpoint](sigma/endpoint/) | Browser process flags, PowerShell command execution |
+| Identity & Access | [sigma/identity](sigma/identity/) | Entra role and application changes |
+| Linux & Persistence | [sigma/linux](sigma/linux/) | SSH authentication bursts, router persistence strings |
+| Network & Egress | [sigma/network](sigma/network/) | Scoped private-network egress from self-hosted Mail Assure |
+| Cloud & Containers | [sigma/cloud](sigma/cloud/) | Kubernetes Secret access |
+| Vulnerability Exploitation | [sigma/vulnerability](sigma/vulnerability/) | MONAI Label, Xen Orchestra, Wing FTP and Idunno.AntiCsrf investigation rules |
+| Business-Process Abuse | [sigma/business](sigma/business/) | Payment beneficiary changes and payment-release correlation |
+| Virtualization | [sigma/virtualization](sigma/virtualization/) | vCenter management-plane investigation keywords |
 
-## Query registry
+## Required rule metadata and comments
 
-| ID | Query | Data source | Maturity |
-|---|---|---|---|
-| GCI-KQL-WIN-001 | [Browser extension / remote-debugging flags](kql/windows/browser_extension_flags.kql) | DeviceProcessEvents | Draft |
-| GCI-KQL-WIN-002 | [Suspicious PowerShell command lines](kql/windows/powershell_suspicious_commands.kql) | DeviceProcessEvents | Draft |
-| GCI-KQL-ID-001 | [Entra privileged and application activity](kql/identity/entra_privileged_activity.kql) | AuditLogs | Draft |
-| GCI-KQL-LNX-001 | [SSH authentication failures](kql/linux/ssh_auth_failures.kql) | Syslog | Draft |
-| GCI-KQL-FW-001 | [Rare firewall destinations](kql/firewall/rare_destinations.kql) | CommonSecurityLog | Draft |
-| GCI-KQL-CLD-001 | [Kubernetes Secret reads and pod creation](kql/cloud/kubernetes_secret_access.kql) | KubernetesAudit (custom) | Draft |
-| GCI-KQL-VIRT-001 | [vCenter management-plane activity](kql/virtualization/vcenter_syslog_hunt.kql) | Syslog | Draft |
-| GCI-KQL-AST-001 | [Software inventory review](kql/asset-inventory/software_inventory_review.kql) | DeviceTvmSoftwareInventory | Draft |
-| GCI-KQL-BIZ-001 | [Payment workflow sensitive changes](kql/business-applications/payment_workflow_changes.kql) | PaymentAudit_CL (custom) | Draft |
-| GCI-KQL-CLD-002 | [N-able Mail Assure Local Cloud SSRF egress](kql/cloud/nable_mailassure_ssrf_egress_hunt.kql) | CommonSecurityLog | Draft |
-| GCI-KQL-CLD-003 | [MONAI Label path traversal](kql/cloud/monai_label_path_traversal_hunt.kql) | AzureDiagnostics | Draft |
-| GCI-KQL-VIRT-002 | [Xen Orchestra empty-token authentication bypass](kql/virtualization/xen_orchestra_empty_token_auth_bypass.kql) | XenOrchestraProxy_CL / CommonSecurityLog | Draft |
-| GCI-KQL-LNX-002 | [GL.iNet router/KVM persistence hunt](kql/linux/glinet_router_persistence_hunt.kql) | Syslog | Draft |
-| GCI-KQL-NET-001 | [Wing FTP session enumeration](kql/network/wing_ftp_session_enumeration.kql) | WingFTP_CL (custom) | Draft |
-| GCI-KQL-WIN-003 | [Idunno.AntiCsrf IIS and DLL hunt](kql/windows/idunno_anticsrf_iis_hunt.kql) | W3CIISLog / DeviceFileEvents | Draft |
-| GCI-KQL-BIZ-002 | [Beneficiary/approval change followed by payment](kql/business-applications/payment_workflow_change_to_payment.kql) | PaymentAudit_CL (custom) | Draft |
+Every rule must include a unique UUIDv4, title, status, description, references where available, date, modified date, logsource, detection, false positives, level and evidence-backed ATT&CK tags. Add comments for telemetry prerequisites, source-field mapping, schema assumptions, tuning and known limitations.
 
-## Required metadata for every query
-
-Each query must document: unique ID, title, platform, use case, required tables and columns, prerequisites, query body, severity guidance, ATT&CK mapping (only when supportable), false-positive notes, tuning instructions, author/source report, last-reviewed date, and maturity status.
+Use Sigma taxonomy fields wherever practical. Custom log sources and fields must be explicitly documented; never claim they are confirmed in a tenant unless verified.
 
 ## Maturity lifecycle
 
-1. **Draft** — generated or imported; not yet schema-checked.
-2. **Schema-checked** — table and column names verified against the target data source.
-3. **Syntax-validated** — parsed/validated in the target query engine.
-4. **Lab-tested** — exercised against representative benign and malicious/synthetic events.
-5. **Production-approved** — owner, severity, thresholds, suppression and response documented.
-6. **Retired** — superseded or no longer useful; retain history and reason.
+- **Draft** — initial authoring; source schema and field assumptions not verified.
+- **Schema-checked** — source event schema and field mapping checked.
+- **Sigma-validated** — parsed against the Sigma schema / pySigma tooling.
+- **Backend-converted** — converted with a named backend; this is not proof of execution.
+- **Lab-tested** — positive and negative test events executed and reviewed.
+- **Production-approved** — owned, tuned and approved for deployment.
+- **Retired** — no longer recommended, with reason recorded.
 
-Never label a query validated merely because it looks syntactically plausible. Keep query status visible in reports and dashboards.
+All current rules are Draft. They have not been validated against the user's tenant, parsed through pySigma, converted to a backend, lab-tested or deployed.
 
-## Engineering standards and recommended innovations
+## Portability and retired legacy hunts
 
-- **Detection-as-code:** review changes through pull requests; preserve query history and changelogs.
-- **Automated quality gates:** KQL metadata and structural checks, required-field checks, duplicate-ID checks, unresolved-placeholder checks and repository hygiene before merge.
-- **Synthetic test fixtures:** include positive, negative and edge-case sample events; test expected matches and false positives.
-- **Schema profiles:** record Sentinel table/column requirements and parser dependencies. Custom tables must be clearly marked and mapped to the user's actual schema before deployment.
-- **ASIM support:** prefer ASIM parsers/normalized schemas where practical; keep native-table variants when normalization is unavailable.
-- **ATT&CK coverage map:** map detections to tactics/techniques only when the query's observable behaviour supports the mapping; report coverage gaps.
-- **Telemetry readiness:** each query lists required log source, collection method, retention and ingestion-health check.
-- **Operational tuning:** include baseline period, thresholds, allowlists, suppression keys, entity mapping and expected alert volume.
-- **Lifecycle controls:** add owner, review date, expiry/revalidation date and change reason. Review high-impact detections quarterly or when schemas change.
-- **Safe response:** queries are read-only hunts/detections. No automatic blocking, account disabling or production changes without separately approved response playbooks.
+Two legacy KQL entries were not converted into active Sigma rules:
+- Rare-destination frequency hunt: its distinct-source cardinality and rarity baseline are environment-specific behavioural analytics, not safely preserved by a direct event-rule translation.
+- Software inventory review: this is an asset inventory pivot, not an event detection. Map software/version inventory to vulnerability exposure management rather than presenting it as a Sigma alert.
 
-## How to contribute
+Historical daily reports remain unchanged as dated audit records.
 
-1. Add a new file under the matching technology folder.
-2. Copy the metadata header from an existing query and assign a unique ID.
-3. State whether the query is a detection, triage hunt, inventory lookup or investigation pivot.
-4. Link the originating report/advisory and preserve the original publication date.
-5. Validate table/field names and syntax; add synthetic test cases before promoting maturity.
-6. Update this registry and submit the query with its test evidence.
+## Engineering and validation
 
-## Source report
-
-Initial report queries were consolidated from [Global Cyber Threat Radar — 22 November 2026](../reports/2026/11/22.md). That report is a historical source record, not proof that every referenced incident/CVE is accurate. Independently verify threat claims against primary advisories before relying on a query for incident response.
-
-
-## Automated CI pipeline
-
-GitHub Actions runs on pushes and pull requests touching this library. It checks required metadata, recognized maturity labels, unique detection IDs, non-empty query bodies, basic KQL-operator presence, unresolved placeholders and final newlines.
+- Keep Sigma YAML as the source of truth.
+- Use Sigma correlation rules for multi-event relationships when the backend supports the required grouping and temporal semantics.
+- Backend conversion must name the target, pySigma backend/plugin and processing pipeline. Unsupported features must fail or be called out; never silently weaken a rule.
+- Add positive/negative test fixtures before promoting maturity.
+- Do not auto-block, disable accounts or perform response actions from these rules without a separately approved response workflow.
 
 Run locally:
 
@@ -91,4 +58,10 @@ Run locally:
 python scripts/validate_detection_queries.py
 ```
 
-**Limitation:** these are static repository checks, not a KQL parser, Sentinel schema check or behavioural test. Before promoting a query, validate it in the target Sentinel/Defender workspace, test representative positive and negative events, review false positives, and record evidence in the pull request and changelog. Future stages can add parser/linter integration, synthetic test fixtures, secret scanning and schema-aware tests once actual workspace schemas are available.
+The repository validator performs structural checks and uses PyYAML when installed. It is not a substitute for official Sigma schema validation, pySigma parsing, backend conversion, target-schema validation or behavioural testing.
+
+## Official references
+
+- [Sigma Rules Specification 2.1.0](https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html)
+- [Sigma Correlation Rules Specification 2.1.0](https://sigmahq.io/sigma-specification/specification/sigma-correlation-rules-specification.html)
+- [Sigma rule writing guide](https://sigmahq.io/docs/basics/rules.html)
