@@ -15,7 +15,7 @@ This service delivers GCI collection summaries to WhatsApp Cloud API and Android
 2. Generate secrets on the server:
    - `openssl rand -hex 32` for `GCI_NOTIFY_TOKEN`.
    - `openssl rand -hex 24` for `GCI_DEVICE_PAIRING_CODE`.
-   - Install the requirements in a temporary Python venv and run `vapid --gen` to generate a VAPID key pair. Put the public/private values into `.env`; keep the private key secret.
+   - Run `python notifications/generate_vapid.py` from this directory (install `cryptography` if needed). Copy the printed `VAPID_PUBLIC_KEY` into `.env`. The private key is written to `vapid_private.pem` and mounted read-only at `/run/secrets/vapid_private.pem`; never commit or share it.
 3. Set `GCI_NOTIFY_DOMAIN`, point DNS to the server, and set WhatsApp Cloud API values. `WHATSAPP_TO` must be in international digits-only format.
 4. Create and get approval for a WhatsApp template named by `WHATSAPP_TEMPLATE_NAME`, with language `en_US` and exactly three body placeholders: report date, short summary, dashboard URL. The gateway sends template messages because business-initiated WhatsApp messages outside the customer-service window require approved templates. Obtain the recipient's explicit opt-in before messaging.
 5. Start with `docker compose up -d --build`; check `https://YOUR_DOMAIN/health`.
