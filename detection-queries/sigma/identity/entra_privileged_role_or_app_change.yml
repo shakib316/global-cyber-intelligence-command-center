@@ -1,4 +1,5 @@
 # GCI category: Identity & Access
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Microsoft Entra ID audit events exported to the SIEM.
 # Field mapping: ActivityDisplayName, Category, InitiatedBy and TargetResources are vendor event fields;
 # map them to the Sigma fields below in the backend pipeline. Event names can vary by tenant/API version.
