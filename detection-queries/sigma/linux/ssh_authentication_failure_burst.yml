@@ -1,0 +1,34 @@
+# GCI category: Linux & Persistence
+# Telemetry: Linux sshd authentication logs, parsed into message and source.ip fields.
+# Aggregation is part of Sigma condition syntax; verify that the chosen backend supports count aggregation.
+title: Repeated SSH Authentication Failures From A Single Source
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a104
+name: ssh_authentication_failure
+status: experimental
+description: Detects repeated SSH authentication failures grouped by source address.
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    product: linux
+    service: sshd
+    definition: Linux auth logs from sshd; parser must extract source.ip from message text.
+detection:
+    selection:
+        message|contains:
+            - 'Failed password'
+            - 'authentication failure'
+            - 'Invalid user'
+    condition: selection | count() by source.ip > 10
+fields:
+    - source.ip
+    - user
+    - host.name
+    - message
+falsepositives:
+    - Vulnerability scanners and approved password-audit tools.
+    - Misconfigured automation, stale credentials and legitimate administrator mistakes.
+level: medium
+tags:
+    - attack.credential_access
+    - attack.t1110
