@@ -1,6 +1,16 @@
 name: Deploy GCI dashboard to GitHub Pages
 on:
+  # Keep manual deployment available and deploy automatically whenever the
+  # dashboard or any published intelligence artifact changes on main.
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "intel/**"
+      - "reports/**"
+      - "detection-queries/**"
+      - ".github/workflows/deploy-pages.yml"
 permissions:
   actions: read
   contents: read
@@ -15,14 +25,29 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - name: Checkout repository
+      - name: Checkout latest main revision
         uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify deployment source revision
+        run: |
+          checked_out="$(git rev-parse HEAD)"
+          remote_main="$(git ls-remote origin refs/heads/main | awk '{print $1}')"
+          echo "Pages artifact source SHA: ${checked_out}"
+          echo "Remote main SHA: ${remote_main}"
+          if [ "${checked_out}" != "${remote_main}" ]; then
+            echo "::error::Pages artifact checkout is not current main."
+            exit 1
+          fi
+          echo "Latest intelligence pointer:"
+          cat intel/latest.json
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
-      - name: Upload dashboard
+      - name: Upload dashboard and intelligence artifacts
         uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
