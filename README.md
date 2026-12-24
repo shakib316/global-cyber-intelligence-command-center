@@ -41,3 +41,8 @@ Each daily report records collection time and coverage window, per-source health
 - Vendor-specific fixed-version verification is not yet automated for every CVE/KEV entry.
 
 ## Threat actor and campaign intelligence
+
+
+## Optional notifications
+
+An optional self-hosted notification gateway can deliver daily GCI summaries to WhatsApp (Meta WhatsApp Cloud API) and Android/browser push (standards-based Web Push). See [`notifications/README.md`](notifications/README.md) for server setup, HTTPS/DNS, secrets, WhatsApp template opt-in and Android device registration. Notifications remain disabled until the private gateway is deployed and the repository Actions secrets `GCI_NOTIFY_URL` and `GCI_NOTIFY_TOKEN` are configured. The dashboard's phone-notification control is a client registration flow; it does not itself host or send push messages.
