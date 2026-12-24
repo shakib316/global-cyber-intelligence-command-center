@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Multi-source public cyber-intelligence collector. No automated response actions."""
-import datetime as dt, email.utils, html, ipaddress, json, re, sys, urllib.request, difflib, time, socket, http.client, os
+import datetime as dt, email.utils, html, ipaddress, json, re, sys, urllib.request, difflib, time, socket, http.client, os, uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -930,12 +930,13 @@ def main():
     if iocs:
         lines += ["Extracted only near explicit IOC-related wording. Do not block without verification.","","| Type | Value | Source |","|---|---|---|"]
         lines += [f"| {x['type']} | {x['value']} | {x['source']} |" for x in iocs[:200]]
-    else:lines.append("No safe IOC candidates extracted. No IOC query generated; no placeholder values inserted.")
-    lines += ["","## Behavior-based detection engineering","",
-        "Generic behavior hunts are maintained separately and are not attributed to a specific campaign without source evidence:",
-        "- [Suspicious PowerShell/process execution](../../../detection-queries/kql/threat-hunting/windows_suspicious_execution.kql)",
-        "- [Scheduled-task/service persistence](../../../detection-queries/kql/threat-hunting/windows_persistence_changes.kql)",
-        "- [Entra privileged role and credential changes](../../../detection-queries/kql/threat-hunting/entra_privilege_changes.kql)",
+    else:lines.append("No safe IOC candidates extracted. No Sigma IOC rule generated; no placeholder values inserted.")
+    lines += ["","## Sigma detection engineering","",
+        "The portable Sigma YAML library is grouped by defensive use case. Rule status, logsource assumptions, false positives and maturity are documented in each file:",
+        "- [Endpoint & Execution — PowerShell](../../../detection-queries/sigma/endpoint/powershell_encoded_or_download_command.yml)",
+        "- [Endpoint & Execution — scheduled task/service persistence](../../../detection-queries/sigma/endpoint/windows_scheduled_task_service_creation.yml)",
+        "- [Identity & Access — Entra privileged changes](../../../detection-queries/sigma/identity/entra_privileged_role_or_app_change.yml)",
+        "Backend conversion is separate; no tenant execution or deployment is implied.",
         "","## Collection errors",""]
     lines += [f"- {e}" for e in errors] or ["- None."]
     lines += ["","## Analyst workflow","",
@@ -958,27 +959,95 @@ def main():
     print(f"Source-page enrichment: threats {enriched_threats}/{len(items)}; business {enriched_business}/{len(business_items)}")
     print(f"IOC correlations: {len(iocs)} unique candidate indicators")
     if iocs:
-        qp=Path("detection-queries/generated")/DAY[:4]/DAY[5:7]/f"candidate_ioc_hunt_{DAY}.kql"
-        (ROOT/qp).parent.mkdir(parents=True,exist_ok=True)
-        domains=[x["value"] for x in iocs if x["type"]=="domain"][:200];ips=[x["value"] for x in iocs if x["type"]=="ip"][:200];hashes=[x["value"] for x in iocs if x["type"]=="hash"][:200]
-        q=f"""// ID: GCI-KQL-IOC-{DAY.replace('-','')}
-// Title: Candidate IOC network and file hunt
-// Platform: Microsoft Defender XDR / Sentinel
-// Type: Threat-intelligence hunt; analyst verification required
-// Data source: DeviceNetworkEvents, DeviceFileEvents
-// Required fields: Timestamp, DeviceName, RemoteUrl, RemoteIP, SHA256, SHA1, MD5
-// Maturity: Draft
-// False positives: Shared hosting, stale indicators, benign redirects and common software hashes
-// Tuning: Verify each value against the primary report before use
-let Domains = dynamic({json.dumps(domains)});
-let IPs = dynamic({json.dumps(ips)});
-let Hashes = dynamic({json.dumps(hashes)});
-union
-(DeviceNetworkEvents | where Timestamp > ago(7d) | where (isnotempty(RemoteUrl) and RemoteUrl has_any (Domains)) or (isnotempty(RemoteIP) and RemoteIP in (IPs)) | project Timestamp, DeviceName, EventType="Network", Indicator=coalesce(RemoteUrl,RemoteIP), InitiatingProcessFileName, InitiatingProcessCommandLine),
-(DeviceFileEvents | where Timestamp > ago(7d) | where SHA256 in (Hashes) or SHA1 in (Hashes) or MD5 in (Hashes) | project Timestamp, DeviceName, EventType="File", Indicator=coalesce(SHA256,SHA1,MD5), InitiatingProcessFileName, InitiatingProcessCommandLine)
-| order by Timestamp desc
-"""
-        (ROOT/qp).write_text(q,encoding="utf-8");print("Wrote candidate IOC query",qp)
+        # IOC candidates are not confirmed blocklist indicators. Generate portable Sigma YAML with
+        # an explicit analyst-review warning; never generate vendor-specific KQL from the collector.
+        domains=sorted({x["value"] for x in iocs if x.get("type")=="domain"})[:200]
+        ips=sorted({x["value"] for x in iocs if x.get("type") in ("ipv4","ipv6","ip")})[:200]
+        hashes=sorted({x["value"] for x in iocs if x.get("type")=="hash"})[:200]
+        refs=sorted({x.get("source_url") for x in iocs if str(x.get("source_url") or "").startswith("https://")})[:10]
+        if domains or ips:
+            qp=Path("detection-queries/sigma/network/generated")/f"candidate_network_iocs_{DAY}.yml"
+            (ROOT/qp).parent.mkdir(parents=True,exist_ok=True)
+            rule_lines=[
+                "# GCI category: Network & Egress",
+                "# GCI maturity: Draft — extracted IOC candidates; verify every value against its original source.",
+                "# These are analyst-review candidates, not confirmed malicious indicators or an automatic blocklist.",
+                "# Map DestinationIp and DestinationHostname to fields in the target network telemetry.",
+                f"title: Candidate Network IOC Matches — {DAY}",
+                f"id: {uuid.uuid4()}",
+                f"name: candidate_network_iocs_{DAY.replace('-', '')}",
+                "status: experimental",
+                "description: Matches candidate IP addresses and domains extracted from source material; analyst verification is required."
+            ]
+            if refs:
+                rule_lines.append("references:")
+                rule_lines.extend("    - "+json.dumps(u) for u in refs)
+            rule_lines += [
+                "author: GCI automated collector",
+                f"date: {DAY}",
+                f"modified: {DAY}",
+                "logsource:",
+                "    category: network_connection",
+                "    definition: Network connection telemetry with destination IP and hostname/domain fields.",
+                "detection:"
+            ]
+            if ips:
+                rule_lines += ["    selection_ip:", "        DestinationIp:"]
+                rule_lines.extend("            - "+json.dumps(v) for v in ips)
+            if domains:
+                rule_lines += ["    selection_domain:", "        DestinationHostname:"]
+                rule_lines.extend("            - "+json.dumps(v) for v in domains)
+            rule_lines += [
+                "    condition: 1 of selection_*",
+                "fields:",
+                "    - SourceIp",
+                "    - DestinationIp",
+                "    - DestinationHostname",
+                "    - DestinationPort",
+                "falsepositives:",
+                "    - Shared hosting, CDNs, benign redirects, stale indicators and reused infrastructure.",
+                "level: medium"
+            ]
+            (ROOT/qp).write_text("\n".join(rule_lines)+"\n",encoding="utf-8")
+            print("Wrote candidate Sigma network rule",qp)
+        if hashes:
+            qp=Path("detection-queries/sigma/endpoint/generated")/f"candidate_file_hashes_{DAY}.yml"
+            (ROOT/qp).parent.mkdir(parents=True,exist_ok=True)
+            rule_lines=[
+                "# GCI category: Endpoint & Execution",
+                "# GCI maturity: Draft — extracted hash candidates; verify hash algorithm, provenance and file context.",
+                "# These are analyst-review candidates, not confirmed malicious files or an automatic quarantine list.",
+                "# Map Hashes to the EDR/Sysmon hash field format used by the target backend.",
+                f"title: Candidate File Hash Matches — {DAY}",
+                f"id: {uuid.uuid4()}",
+                f"name: candidate_file_hashes_{DAY.replace('-', '')}",
+                "status: experimental",
+                "description: Matches candidate file hashes extracted from source material; analyst verification is required.",
+                "author: GCI automated collector",
+                f"date: {DAY}",
+                f"modified: {DAY}",
+                "logsource:",
+                "    category: file_event",
+                "    product: windows",
+                "    definition: Endpoint file telemetry with hash collection enabled.",
+                "detection:",
+                "    selection:",
+                "        Hashes|contains:"
+            ]
+            rule_lines.extend("            - "+json.dumps(v) for v in hashes)
+            rule_lines += [
+                "    condition: selection",
+                "fields:",
+                "    - host.name",
+                "    - file.path",
+                "    - file.name",
+                "    - Hashes",
+                "falsepositives:",
+                "    - Rebuilt binaries, hash-format differences and incorrectly classified source indicators.",
+                "level: medium"
+            ]
+            (ROOT/qp).write_text("\n".join(rule_lines)+"\n",encoding="utf-8")
+            print("Wrote candidate Sigma file-hash rule",qp)
     print(f"Wrote {report} and {snapshot}; healthy sources {good}/{len(health)}; items {len(items)}; KEV {len(recentkev)}; IOC candidates {len(iocs)}")
     if errors:print(f"Partial collection: {len(errors)} source failures; see report.")
     return 0
