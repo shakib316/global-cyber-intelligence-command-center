@@ -133,6 +133,18 @@ def validate():
     if legacy:
         errors.append("Legacy KQL files remain in active detection-queries/: " + ", ".join(str(p.relative_to(ROOT)) for p in legacy))
 
+    pysigma_available = False
+    try:
+        from sigma.collection import SigmaCollection
+        # pySigma parses ordinary rules and multi-document correlation rule files as a ruleset.
+        SigmaCollection.load_ruleset([RULE_ROOT])
+        pysigma_available = True
+        print("pySigma parsing: passed for the complete Sigma ruleset.")
+    except ImportError:
+        print("pySigma parsing: unavailable; PyYAML structural parsing only.")
+    except Exception as exc:
+        errors.append(f"pySigma ruleset parsing failed: {exc}")
+
     print(f"Scanned {len(rules)} Sigma YAML files; found {len(all_ids)} unique UUIDv4 identifiers.")
     try:
         import yaml  # noqa: F401
@@ -144,7 +156,7 @@ def validate():
         print("\n".join(f" - {item}" for item in errors))
         return 1
     print("Structural Sigma metadata checks passed.")
-    print("LIMITATION: Install/use official Sigma JSON schema or pySigma for Sigma semantic validation; this script does not perform backend conversion, tenant schema validation or behavioural testing.")
+    print("LIMITATION: pySigma parsing validates Sigma syntax and rule structure, not backend conversion, tenant schema mapping, execution or behavioural testing.")
     return 0
 
 if __name__ == "__main__":
