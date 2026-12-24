@@ -1,0 +1,37 @@
+# GCI category: Business-Process Abuse
+# Telemetry: ERP/payment platform audit events for beneficiary, bank-detail or approval-rule changes.
+# Custom field mapping: EventType, BeneficiaryId, Actor, ChangedFields and SourceIp must be mapped from the source.
+# This is fraud-control monitoring; it is not inherently evidence of an intrusion.
+title: Sensitive Payment Beneficiary Or Approval Configuration Change
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a114
+name: payment_beneficiary_change
+status: experimental
+description: Detects sensitive beneficiary, bank-detail or approval-rule changes in payment audit logs.
+references:
+    - https://www.cert-in.org.in/s2cMainServlet?VLCODE=CIAD-2026-0062&pageid=PUBVLNOTES02
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    product: payment_platform
+    service: audit
+    definition: Custom ERP/payment audit feed; normalize event type and beneficiary identifier fields.
+detection:
+    selection:
+        EventType:
+            - BeneficiaryChanged
+            - BankDetailsChanged
+            - ApprovalRuleChanged
+    condition: selection
+fields:
+    - BeneficiaryId
+    - Actor
+    - ChangedFields
+    - SourceIp
+    - EventTime
+falsepositives:
+    - Approved vendor onboarding and bank-detail corrections.
+    - Documented finance operations with dual-control approval.
+level: high
+tags:
+    - attack.impact
