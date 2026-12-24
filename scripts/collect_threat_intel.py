@@ -952,15 +952,14 @@ def main():
         "- Feed failures and quiet periods do not mean absence of threats; report timestamps are IST and machine timestamps in JSON are UTC.",
         "",f"Raw evidence: [JSON snapshot](../../../snapshots/{DAY[:4]}/{DAY[5:7]}/{DAY[8:10]}.json)."]
     (ROOT/report).write_text("\n".join(lines)+"\n",encoding="utf-8")
-    # Always replace the raw collector dump with the canonical 25 November-style briefing.
-    subprocess.run([sys.executable,str(ROOT/"scripts/render_daily_briefing.py"),str(ROOT/snapshot),str(ROOT/report)],check=True)
+    # Render only after candidate Sigma YAML files have been written so the report can embed them.
     enriched_threats=sum(x.get("enrichment_status")=="enriched" for x in items)
     enriched_business=sum(x.get("enrichment_status")=="enriched" for x in business_items)
     print(f"Source-page enrichment: threats {enriched_threats}/{len(items)}; business {enriched_business}/{len(business_items)}")
     print(f"IOC correlations: {len(iocs)} unique candidate indicators")
     if iocs:
         # IOC candidates are not confirmed blocklist indicators. Generate portable Sigma YAML with
-        # an explicit analyst-review warning; never generate vendor-specific KQL from the collector.
+        # an explicit analyst-review warning; never generate platform-specific query text from the collector.
         domains=sorted({x["value"] for x in iocs if x.get("type")=="domain"})[:200]
         ips=sorted({x["value"] for x in iocs if x.get("type") in ("ipv4","ipv6","ip")})[:200]
         hashes=sorted({x["value"] for x in iocs if x.get("type")=="hash"})[:200]
@@ -1048,6 +1047,7 @@ def main():
             ]
             (ROOT/qp).write_text("\n".join(rule_lines)+"\n",encoding="utf-8")
             print("Wrote candidate Sigma file-hash rule",qp)
+    subprocess.run([sys.executable,str(ROOT/"scripts/render_daily_briefing.py"),str(ROOT/snapshot),str(ROOT/report)],check=True)
     print(f"Wrote {report} and {snapshot}; healthy sources {good}/{len(health)}; items {len(items)}; KEV {len(recentkev)}; IOC candidates {len(iocs)}")
     if errors:print(f"Partial collection: {len(errors)} source failures; see report.")
     return 0
