@@ -1,4 +1,5 @@
 # GCI category: Linux & Persistence
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Linux process creation and/or auditd execution events from affected GL.iNet devices.
 # Field mapping: CommandLine must contain the executed command; syslog-only message ingestion needs a backend mapping.
 # Strings are campaign/firmware-specific leads, not universal malware signatures.
