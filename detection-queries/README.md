@@ -9,7 +9,7 @@ The library is grouped by defensive use case rather than SIEM vendor. Each rule 
 
 | Category | Folder | Coverage |
 |---|---|---|
-| Endpoint & Execution | [sigma/endpoint](sigma/endpoint/) | Browser process flags, PowerShell command execution |
+| Endpoint & Execution | [sigma/endpoint](sigma/endpoint/) | Browser process flags, PowerShell execution, scheduled-task/service persistence |
 | Identity & Access | [sigma/identity](sigma/identity/) | Entra role and application changes |
 | Linux & Persistence | [sigma/linux](sigma/linux/) | SSH authentication bursts, router persistence strings |
 | Network & Egress | [sigma/network](sigma/network/) | Scoped private-network egress from self-hosted Mail Assure |
