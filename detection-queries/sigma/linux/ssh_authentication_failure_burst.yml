@@ -29,8 +29,6 @@ level: medium
 title: SSH Authentication Failure Event
 id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a118
 name: ssh_auth_failure
-status: experimental
-description: Matches an individual SSH authentication failure for use by the event-count correlation rule.
 logsource:
     product: linux
     service: sshd
@@ -42,11 +40,3 @@ detection:
             - 'authentication failure'
             - 'Invalid user'
     condition: selection
-fields:
-    - source.ip
-    - host.name
-    - user
-    - message
-falsepositives:
-    - Normal failed logins; threshold correlation is intended to reduce noise.
-level: informational
