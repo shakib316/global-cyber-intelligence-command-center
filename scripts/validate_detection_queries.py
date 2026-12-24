@@ -45,6 +45,7 @@ def validate():
         errors.append("No Sigma YAML rules found under detection-queries/sigma/")
     all_ids = {}
     all_names = set()
+    correlation_references = []
     for path in rules:
         rel = path.relative_to(ROOT)
         content = path.read_text(encoding="utf-8")
@@ -90,6 +91,7 @@ def validate():
                         error(errors, rel, f"correlation document {index} missing correlation.{key}")
                 if corr.get("type") not in {"event_count", "value_count", "temporal", "temporal_ordered"}:
                     error(errors, rel, f"correlation document {index} has unsupported correlation type")
+                correlation_references.extend((str(ref), str(rel)) for ref in corr.get("rules", []))
             else:
                 missing = REQUIRED_RULE_KEYS - set(doc)
                 for key in sorted(missing):
@@ -105,6 +107,10 @@ def validate():
                 if name in all_names:
                     error(errors, rel, f"duplicate Sigma rule name {name}")
                 all_names.add(name)
+
+    for reference, source in correlation_references:
+        if reference not in all_names and reference not in all_ids:
+            errors.append(f"{source}: correlation references unknown Sigma rule name/ID {reference}")
 
     legacy = sorted((ROOT / "detection-queries").rglob("*.kql"))
     if legacy:
