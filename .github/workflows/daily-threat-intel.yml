@@ -195,3 +195,18 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
+
+  notify:
+    if: always() && needs.collect.result == 'success' && needs.deploy.result == 'success'
+    needs: [collect, deploy]
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Send daily GCI notifications (optional until gateway is configured)
+        env:
+          GCI_NOTIFY_URL: ${{ secrets.GCI_NOTIFY_URL }}
+          GCI_NOTIFY_TOKEN: ${{ secrets.GCI_NOTIFY_TOKEN }}
+        run: python notifications/notify_gci.py
