@@ -66,7 +66,7 @@ def validate():
                 if key not in content:
                     error(errors, rel, f"missing expected Sigma key {key}")
             docs = []
-        for index, doc in enumerate(docs, 1):
+        is_correlation_file = any(isinstance(item, dict) and 'correlation' in item for item in docs)\n        for index, doc in enumerate(docs, 1):
             if not isinstance(doc, dict):
                 error(errors, rel, f"document {index} is not a YAML mapping")
                 continue
@@ -80,11 +80,14 @@ def validate():
                 error(errors, rel, f"duplicate rule ID {rule_id} also used by {all_ids[rule_id]}")
             else:
                 all_ids[rule_id] = str(rel)
-            if doc.get("status") not in VALID_STATUS:
-                error(errors, rel, f"document {index} has unsupported/missing status")
-            if doc.get("level") not in VALID_LEVEL:
-                error(errors, rel, f"document {index} has unsupported/missing level")
             if "correlation" in doc:
+                missing = REQUIRED_CORRELATION_KEYS - set(doc)
+                for key in sorted(missing):
+                    error(errors, rel, f"correlation document {index} missing required Sigma key {key}")
+                if doc.get("status") not in VALID_STATUS:
+                    error(errors, rel, f"correlation document {index} has unsupported/missing status")
+                if doc.get("level") not in VALID_LEVEL:
+                    error(errors, rel, f"correlation document {index} has unsupported/missing level")
                 corr = doc.get("correlation") or {}
                 for key in ("type", "rules", "group-by", "timespan"):
                     if key not in corr:
@@ -93,9 +96,22 @@ def validate():
                     error(errors, rel, f"correlation document {index} has unsupported correlation type")
                 correlation_references.extend((str(ref), str(rel)) for ref in corr.get("rules", []))
             else:
-                missing = REQUIRED_RULE_KEYS - set(doc)
+                # Sigma correlation constituent documents carry only event-rule fields and a name.
+                # The Sigma specification reserves descriptive metadata for the outermost meta-rule.
+                required = {"title", "id", "name", "logsource", "detection"} if is_correlation_file else REQUIRED_RULE_KEYS
+                missing = required - set(doc)
                 for key in sorted(missing):
                     error(errors, rel, f"document {index} missing required Sigma key {key}")
+                if is_correlation_file:
+                    forbidden = {"status", "description", "author", "references", "date", "modified", "falsepositives", "level", "tags"}
+                    present = forbidden & set(doc)
+                    if present:
+                        error(errors, rel, f"correlation constituent document {index} must not define outer-rule metadata: {', '.join(sorted(present))}")
+                else:
+                    if doc.get("status") not in VALID_STATUS:
+                        error(errors, rel, f"document {index} has unsupported/missing status")
+                    if doc.get("level") not in VALID_LEVEL:
+                        error(errors, rel, f"document {index} has unsupported/missing level")
                 detection = doc.get("detection") or {}
                 if not isinstance(detection, dict) or "condition" not in detection:
                     error(errors, rel, f"document {index} detection must contain a condition")
