@@ -1,4 +1,5 @@
 # GCI category: Endpoint & Execution
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Windows process-creation events (Sysmon Event ID 1, EDR, or equivalent).
 # Field mapping: Image, CommandLine, ParentImage and User must be mapped by the target backend.
 # Heuristic only: these flags are also used by developers, browser automation and approved extension deployment.
