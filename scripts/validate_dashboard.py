@@ -62,18 +62,18 @@ if 'descriptionBlock("What to verify next",businessSignificance(x))' not in html
     raise SystemExit("Business cards must show useful verification context without irrelevant vulnerability remediation")
 if "function cleanCopy(value)" not in html or "Compact reading layout" not in html:
     raise SystemExit("Dashboard description cleanup or compact reading styles are missing")
-if "function epssOverview(v)" not in html or html.count("epssOverview(v)") != 2:
-    raise SystemExit("EPSS evidence must be rendered only in the overview critical vulnerability watch")
-if "function cvssOverview(v)" not in html or html.count("cvssOverview(v)") != 2:
-    raise SystemExit("CVSS evidence must be rendered only in the overview critical vulnerability watch")
+if "function epssOverview(v)" not in html or html.count("epssOverview(v)") != 1:
+    raise SystemExit("EPSS evidence must be rendered only in the compact KEV overview card")
+if "function cvssOverview(v)" not in html or html.count("cvssOverview(v)") != 1:
+    raise SystemExit("CVSS evidence must be rendered once in the compact KEV overview card")
 if 'function kevHtml(v)' not in html or 'v.requiredAction' not in html:
     raise SystemExit("KEV remediation column is missing")
 if 'function kevAction(v)' not in html or 'const a=kevAction(v)' not in html or 'kevStatus(v),a.specific?"green":"amber"' not in html:
     raise SystemExit("Critical watch and KEV previews must use the shared specific-remediation guard")
 critical_start = html.find('$("criticalVulnList").innerHTML=')
 critical_end = html.find('$("kevPreview").innerHTML=', critical_start)
-if critical_start < 0 or critical_end < 0 or 'kevAction(v)' not in html[critical_start:critical_end] or 'v.requiredAction' in html[critical_start:critical_end]:
-    raise SystemExit("Critical vulnerability watch bypasses the shared KEV remediation guard")
+if critical_start < 0 or critical_end < 0 or 'map(kevWatchCard)' not in html[critical_start:critical_end] or 'function kevWatchCard(v)' not in html or 'kevAction(v)' not in html[html.find('function kevWatchCard(v)'):critical_end] or 'v.requiredAction' in html[critical_start:critical_end]:
+    raise SystemExit("KEV overview watch must use the compact card renderer and shared remediation guard")
 
 preview_end = html.find("renderKev();", critical_end)
 if critical_end < 0 or preview_end < 0 or 'kevAction(v)' not in html[critical_end:preview_end] or 'v.requiredAction' in html[critical_end:preview_end]:
