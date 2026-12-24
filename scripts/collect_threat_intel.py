@@ -606,7 +606,13 @@ def format_epss_context(record):
 
 def enrich_nvd_cvss(records,max_records=15):
     """Retrieve NVD CVSS metrics for recent KEV entries, respecting unauthenticated rate limits."""
-    cves=sorted({str(r.get("cveID","")).upper() for r in records if CVE.fullmatch(str(r.get("cveID","")).upper())})[:max_records]
+    # Prioritise the bounded NVD lookup by available EPSS signal, then CISA due date.
+    # This is a collection-selection heuristic, not a combined risk score.
+    def epss_priority(record):
+        scores=[float(x.get("score")) for x in record.get("epss_scores",[]) if isinstance(x,dict) and isinstance(x.get("score"),(int,float)) and 0.0<=float(x.get("score"))<=1.0]
+        return max(scores) if scores else -1.0
+    ordered=sorted(records,key=lambda r:(-epss_priority(r),r.get("dueDate") or "9999-12-31",r.get("dateAdded") or ""))
+    cves=list(dict.fromkeys(str(r.get("cveID","")).upper() for r in ordered if CVE.fullmatch(str(r.get("cveID","")).upper())))[:max_records]
     api_key=os.environ.get("NVD_API_KEY","").strip()
     headers={"User-Agent":UA,"Accept":"application/json"}
     if api_key:headers["apiKey"]=api_key
@@ -868,7 +874,7 @@ def main():
     enrich_kev_records(recentkev[:40])
     attach_kev_remediation_evidence(recentkev[:40])
     epss_enrichment=enrich_epss(recentkev[:40]+items)
-    cvss_enrichment=enrich_nvd_cvss(recentkev[:20])
+    cvss_enrichment=enrich_nvd_cvss(recentkev[:40])
     iocmap={}
     for x in items:
         for v in extract_iocs(x["title"]+" "+x["summary"]+" "+x.get("details",""),x["source"],x["url"]):
