@@ -5,6 +5,7 @@ services:
     env_file: .env
     volumes:
       - gci-notify-data:/data
+      - ./vapid_private.pem:/run/secrets/vapid_private.pem:ro
     expose:
       - "8000"
     healthcheck:
