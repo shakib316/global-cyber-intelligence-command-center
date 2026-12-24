@@ -1,4 +1,5 @@
 # GCI category: Linux & Persistence
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Linux sshd authentication logs, parsed into message and source.ip fields.
 # Aggregation is part of Sigma condition syntax; verify that the chosen backend supports count aggregation.
 title: Repeated SSH Authentication Failures From A Single Source
