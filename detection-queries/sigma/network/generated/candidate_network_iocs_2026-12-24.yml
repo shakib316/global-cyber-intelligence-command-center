@@ -1,0 +1,37 @@
+# GCI category: Network & Egress
+# GCI maturity: Draft — extracted IOC candidates; verify every value against its original source.
+# These are analyst-review candidates, not confirmed malicious indicators or an automatic blocklist.
+# Map DestinationIp and DestinationHostname to fields in the target network telemetry.
+title: Candidate Network IOC Matches — 2026-12-24
+id: 37512f3e-2722-4ea8-8626-2f1bacee72de
+name: candidate_network_iocs_20261224
+status: experimental
+description: Matches candidate IP addresses and domains extracted from source material; analyst verification is required.
+references:
+    - "https://thehackernews.com/2026/12/attacker-uses-ai-to-hijack-five-gaming.html"
+    - "https://www.bleepingcomputer.com/news/security/hackers-breach-microsoft-cloud-partner-environments-at-dicker-data/"
+    - "https://www.rapid7.com/blog/post/ve-cve-2026-113805-cve-2026-113806-cve-2026-113807-cloud-inventory-scanworkx"
+author: GCI automated collector
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    category: network_connection
+    definition: Network connection telemetry with destination IP and hostname/domain fields.
+detection:
+    selection_ip:
+        DestinationIp:
+            - "149.126.93.0"
+            - "154.64.155.0"
+            - "38.179.74.0"
+    selection_domain:
+        DestinationHostname:
+            - "ysoserial.net"
+    condition: 1 of selection_*
+fields:
+    - SourceIp
+    - DestinationIp
+    - DestinationHostname
+    - DestinationPort
+falsepositives:
+    - Shared hosting, CDNs, benign redirects, stale indicators and reused infrastructure.
+level: medium
