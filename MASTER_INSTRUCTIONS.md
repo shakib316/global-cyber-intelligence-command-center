@@ -383,8 +383,3 @@ These are not optional background reading; together they form the complete proje
 
 ## Dashboard presentation update
 The Overview vulnerability watch must be titled as recent CISA KEV additions, not 'Critical' unless the records are actually severity-filtered. Show compact cards with explicit KEV membership, separate CVSS and EPSS signals, CISA due date, concise remediation status and expandable evidence. Never imply missing scores are zero or that KEV establishes local exposure or patch state. Detection-library category headings use a distinct, consistent visual hierarchy from individual Sigma rule titles.
-
-
-## Optional outbound notifications
-
-GCI may deliver compact daily summaries through a separately hosted notification gateway. Keep WhatsApp Cloud API credentials, VAPID private key, device subscriptions, pairing code and webhook token on the private host only. The public Pages site may contain only the gateway's public HTTPS base URL and public VAPID key. Web Push is opt-in and uses browser permission plus a pairing code; WhatsApp requires explicit recipient opt-in and an approved template for business-initiated messages. Trigger daily notifications only after successful snapshot validation and Pages deployment. Make deliveries idempotent and disclose unconfigured/failed channels. Do not claim real-time delivery while the source collector runs on a daily schedule.
