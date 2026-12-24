@@ -470,9 +470,9 @@ briefing_sections = (
     "## 4) ACTION CHECKLIST",
     "## 5) QUIET-DAY / VERIFICATION NOTE",
 )
-briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Microsoft Sentinel KQL detection query | Source links/confidence |"
+briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Sigma rule reference | Source links/confidence |"\nlegacy_briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Microsoft Sentinel KQL detection query | Source links/confidence |"
 missing_briefing = [section for section in briefing_sections if section not in daily_report]
-if missing_briefing or briefing_table not in daily_report:
+if missing_briefing or (briefing_table not in daily_report and legacy_briefing_table not in daily_report):
     raise SystemExit("Latest daily report does not match the 25 November briefing baseline: " + ", ".join(missing_briefing or ["missing nine-column threat table"]))
 if "## Feed health" in daily_report or "## Advisories, campaigns and research" in daily_report:
     raise SystemExit("Raw collector/feed-health dump must not be published as the daily briefing")
