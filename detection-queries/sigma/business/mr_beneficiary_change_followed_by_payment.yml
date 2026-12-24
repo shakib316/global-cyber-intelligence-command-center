@@ -1,6 +1,6 @@
 # GCI category: Business-Process Abuse
-# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
-# Sigma correlation rule: both source event rules are included as separate YAML documents below.
+# GCI maturity: Draft — payment audit schema and backend correlation support not yet validated.
+# Sigma correlation rule: source event rules are included as separate YAML documents below.
 # Correlation support is backend-dependent. Validate field aliases and time-window semantics before deployment.
 # The original hunt used a one-hour window; this rule preserves that window and beneficiary grouping.
 title: Beneficiary Or Approval Change Followed By Payment Release
@@ -29,8 +29,6 @@ level: high
 title: Sensitive Payment Beneficiary Or Approval Configuration Change
 id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a114
 name: payment_beneficiary_change
-status: experimental
-description: Detects sensitive beneficiary, bank-detail or approval-rule changes in payment audit logs.
 logsource:
     product: payment_platform
     service: audit
@@ -41,17 +39,12 @@ detection:
             - BankDetailsChanged
             - ApprovalRuleChanged
     condition: selection
-falsepositives:
-    - Approved vendor onboarding and bank-detail corrections.
-level: high
 ---
 # Constituent rule: payment release.
 # Custom field mapping: EventType and BeneficiaryId must be normalized from the payment audit source.
 title: Payment Release Event For Beneficiary
 id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a115
 name: payment_release
-status: experimental
-description: Identifies payment release events for use in a temporal correlation with sensitive beneficiary changes.
 logsource:
     product: payment_platform
     service: audit
@@ -59,6 +52,3 @@ detection:
     selection:
         EventType: PaymentReleased
     condition: selection
-falsepositives:
-    - Normal approved payment processing.
-level: informational
