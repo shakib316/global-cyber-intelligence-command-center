@@ -379,3 +379,7 @@ These are not optional background reading; together they form the complete proje
 - [README.md](README.md) — project overview, live dashboard, implemented capabilities and user-facing status.
 
 **Change control:** Update this master file whenever a product-level requirement, reporting rule, architecture boundary, security policy or roadmap priority changes. Update the linked detailed document(s) at the same time. A code change alone does not amend the standard.
+
+
+## Dashboard presentation update
+The Overview vulnerability watch must be titled as recent CISA KEV additions, not 'Critical' unless the records are actually severity-filtered. Show compact cards with explicit KEV membership, separate CVSS and EPSS signals, CISA due date, concise remediation status and expandable evidence. Never imply missing scores are zero or that KEV establishes local exposure or patch state. Detection-library category headings use a distinct, consistent visual hierarchy from individual Sigma rule titles.
