@@ -1,4 +1,5 @@
 # GCI category: Network & Egress
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Firewall or network-flow connection events from self-hosted Mail Assure Local Cloud servers.
 # Define the custom Sigma placeholder %MailAssureServers% in the conversion pipeline with the server IP list.
 # Hosted Cloud customers cannot observe provider-side egress from their own perimeter logs; this rule does not cover them.
