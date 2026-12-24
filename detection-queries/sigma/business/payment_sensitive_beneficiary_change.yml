@@ -1,4 +1,5 @@
 # GCI category: Business-Process Abuse
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: ERP/payment platform audit events for beneficiary, bank-detail or approval-rule changes.
 # Custom field mapping: EventType, BeneficiaryId, Actor, ChangedFields and SourceIp must be mapped from the source.
 # This is fraud-control monitoring; it is not inherently evidence of an intrusion.
