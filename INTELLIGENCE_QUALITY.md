@@ -19,18 +19,26 @@ This project is an analyst-support dashboard. Feed collection and automated extr
 - Law-enforcement operations and cyber incidents have dedicated categories instead of being classified as product launches.
 - Headline-only or snippet-only records are explicitly marked limited. The dashboard does not invent deal terms, incident impact, or business implications when full article text is unavailable.
 
-## Detection engineering maturity
+## Sigma detection engineering maturity
 
-The KQL quality workflow checks metadata, unique IDs, required-field declarations, balanced delimiters, quoted strings, and basic pipeline structure. It is a structural lint only—not the official Microsoft Kusto parser, tenant schema validation, or behavioural testing.
+Sigma YAML is the only authored detection-rule format in this repository. Follow the official Sigma Rule Specification (currently 2.1.0): https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html.
 
-Query maturity must remain honest:
-- Draft: not validated in the target tenant.
-- Schema-checked: table and field assumptions checked against the target tenant.
-- Syntax-validated: parsed by an appropriate Kusto parser or Sentinel editor.
-- Lab-tested: positive and negative test events executed and reviewed.
-- Production-approved: reviewed, tuned, owned, and approved for deployment.
+- Use unique UUIDv4 IDs, .yml files, explicit logsource and detection sections, readable conditions, severity levels and evidence-backed ATT&CK tags.
+- Add YAML comments for event source assumptions, field mapping, prerequisites, false positives and tuning.
+- Keep backend-specific conversion separate from rule authoring. A converted KQL/SPL/YARA-L query is an output artifact for a named deployment target, not a rule-library entry.
+- Retire non-event analytics such as software-inventory pivots when they cannot be expressed as an accurate event-based Sigma rule. Document the reason; do not force a false detection.
+- Sigma correlation rules may express multi-event sequences. Ensure referenced event rules and aliases are valid and documented.
 
-No query should be promoted based only on static repository checks.
+Maturity labels:
+- Draft: assumptions not yet verified.
+- Schema-checked: source event schema and field mapping checked.
+- Sigma-validated: parsed against the Sigma schema / pySigma tooling.
+- Backend-converted: converted with a named backend; not proof of execution.
+- Lab-tested: positive and negative events executed and reviewed.
+- Production-approved: owned, tuned and approved for deployment.
+- Retired: no longer recommended, with reason recorded.
+
+Static YAML lint is not Sigma schema validation. Sigma parsing is not backend conversion, target schema validation, behavioural testing or production approval.
 
 ## Quality gates and limitations
 
