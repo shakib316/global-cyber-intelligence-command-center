@@ -350,7 +350,7 @@ Prioritise work in this order unless a verified operational issue requires a dif
 2. **Source coverage and quality:** verify important official sources, source health, freshness, primary-source enrichment and business-feed coverage.
 3. **Intelligence quality:** improve event clustering, evidence provenance, confidence, affected-version accuracy and remediation verification.
 4. **Threat analysis:** improve prioritisation, KEV/CVSS/EPSS separation, ransomware/APT/ATT&CK and AI-enabled threat coverage.
-5. **Detection engineering:** strengthen the KQL library, schema assumptions, query testing and maturity controls. Consider SPL/YARA-L only after formally updating the current KQL-only reporting standard.
+5. **Detection engineering:** strengthen the Sigma YAML library, field-mapping assumptions, Sigma validation, backend conversion and rule testing/maturity controls. Keep platform-specific conversions separate from rule authoring.
 6. **Business intelligence:** improve M&A lifecycle, funding, partnerships, leadership, hiring/layoffs and strategic impact.
 7. **AI-assisted analysis:** add grounded summarisation, deduplication, event correlation and prioritisation with source-linked evidence and human-review boundaries. AI must never invent facts or silently upgrade confidence.
 8. **Notifications:** implement dependable daily email and any additional channels only after consent, credentials, delivery testing and privacy controls are in place.
