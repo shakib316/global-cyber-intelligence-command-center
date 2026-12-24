@@ -66,7 +66,8 @@ def validate():
                 if key not in content:
                     error(errors, rel, f"missing expected Sigma key {key}")
             docs = []
-        is_correlation_file = any(isinstance(item, dict) and 'correlation' in item for item in docs)\n        for index, doc in enumerate(docs, 1):
+        is_correlation_file = any(isinstance(item, dict) and 'correlation' in item for item in docs)
+        for index, doc in enumerate(docs, 1):
             if not isinstance(doc, dict):
                 error(errors, rel, f"document {index} is not a YAML mapping")
                 continue
