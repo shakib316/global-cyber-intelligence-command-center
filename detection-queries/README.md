@@ -55,7 +55,7 @@ Historical daily reports remain unchanged as dated audit records.
 Run locally:
 
 ```bash
-python scripts/validate_detection_queries.py
+python -m pip install pysigma\npython scripts/validate_detection_queries.py
 ```
 
 The repository validator performs structural checks and uses pySigma (and PyYAML) when installed. It is not a substitute for official Sigma schema validation, pySigma parsing, backend conversion, target-schema validation or behavioural testing.
