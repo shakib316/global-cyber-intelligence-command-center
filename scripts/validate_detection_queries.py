@@ -1,120 +1,128 @@
 #!/usr/bin/env python3
-"""Structural KQL lint and metadata checks; not a Microsoft Kusto parser or tenant execution."""
+"""Structural checks for the GCI Sigma YAML rule library.
+
+This is not a replacement for the official Sigma JSON schema or pySigma validation.
+"""
 from pathlib import Path
 import re
 import sys
+import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
-QUERY_ROOT = ROOT / "detection-queries"
-REQUIRED = ("ID:", "Title:", "Platform:", "Type:", "Data source:", "Required fields:",
-            "Maturity:", "False positives:", "Tuning:")
-MATURITY = {"Draft", "Schema-checked", "Syntax-validated",
-            "Lab-tested", "Production-approved", "Retired"}
-ID_RE = re.compile(r"^//\s*ID:\s*([A-Z0-9][A-Z0-9-]+)\s*$", re.M)
-MATURITY_RE = re.compile(r"^//\s*Maturity:\s*([^—\n]+)", re.M)
-def structural_kql_errors(query):
-    """Catch common lexical/pipeline mistakes without claiming full KQL parsing."""
+RULE_ROOT = ROOT / "detection-queries" / "sigma"
+REQUIRED_RULE_KEYS = {"title", "id", "status", "description", "logsource", "detection", "falsepositives", "level"}
+REQUIRED_CORRELATION_KEYS = {"title", "id", "status", "description", "correlation", "falsepositives", "level"}
+VALID_STATUS = {"stable", "test", "experimental", "deprecated", "unsupported"}
+VALID_LEVEL = {"critical", "high", "medium", "low", "informational"}
+
+def error(errors, path, message):
+    errors.append(f"{path}: {message}")
+
+def load_yaml_documents(path, content, errors):
+    """Use PyYAML when present; retain explicit limited checks when absent."""
+    try:
+        import yaml
+    except ImportError:
+        return None
+    try:
+        docs = list(yaml.safe_load_all(content))
+    except Exception as exc:
+        error(errors, path, f"invalid YAML: {exc}")
+        return []
+    return [doc for doc in docs if doc is not None]
+
+def check_uuid(value):
+    try:
+        parsed = uuid.UUID(str(value))
+        return parsed.version == 4
+    except (ValueError, TypeError, AttributeError):
+        return False
+
+def validate():
     errors = []
-    stack = []
-    pairs = {")": "(", "]": "[", "}": "{"}
-    quote = None
-    i = 0
-    line = 1
-    while i < len(query):
-        ch = query[i]
-        if ch == "\n":
-            line += 1
-            i += 1
-            continue
-        if quote:
-            if ch == quote:
-                if i + 1 < len(query) and query[i + 1] == quote:
-                    i += 2
-                    continue
-                quote = None
-            elif ch == "\\" and i + 1 < len(query):
-                i += 2
+    rules = sorted(RULE_ROOT.rglob("*.yml")) if RULE_ROOT.exists() else []
+    if not rules:
+        errors.append("No Sigma YAML rules found under detection-queries/sigma/")
+    all_ids = {}
+    all_names = set()
+    for path in rules:
+        rel = path.relative_to(ROOT)
+        content = path.read_text(encoding="utf-8")
+        if not content.endswith("\n"):
+            error(errors, rel, "missing final newline")
+        if not re.search(r"^# GCI category:", content, re.M):
+            error(errors, rel, "missing GCI category comment")
+        if not re.search(r"^# GCI maturity:", content, re.M):
+            error(errors, rel, "missing GCI maturity comment")
+        if re.search(r"(?i)\\b(TODO|REPLACE_ME|YOUR_TENANT_HERE)\\b", content):
+            error(errors, rel, "unresolved placeholder")
+        if re.search(r"(?im)^\\s*(let |DeviceProcessEvents|AuditLogs|CommonSecurityLog|Syslog|AzureDiagnostics)\\b", content):
+            error(errors, rel, "vendor query language detected in active Sigma YAML")
+        docs = load_yaml_documents(rel, content, errors)
+        if docs is None:
+            # Fallback is deliberately limited: check the key structure but do not claim YAML parsing.
+            for key in ("title:", "id:", "status:", "description:", "logsource:", "detection:", "condition:"):
+                if key not in content:
+                    error(errors, rel, f"missing expected Sigma key {key}")
+            docs = []
+        for index, doc in enumerate(docs, 1):
+            if not isinstance(doc, dict):
+                error(errors, rel, f"document {index} is not a YAML mapping")
                 continue
-            i += 1
-            continue
-        if ch == "/" and i + 1 < len(query) and query[i + 1] == "/":
-            end = query.find("\n", i)
-            if end < 0:
-                break
-            i = end
-            continue
-        if ch in ("'", '"'):
-            quote = ch
-        elif ch in "([{":
-            stack.append((ch, line))
-        elif ch in ")]}":
-            if not stack or stack[-1][0] != pairs[ch]:
-                errors.append(f"line {line}: unmatched closing {ch}")
+            title = doc.get("title")
+            rule_id = doc.get("id")
+            if not title:
+                error(errors, rel, f"document {index} missing title")
+            if not check_uuid(rule_id):
+                error(errors, rel, f"document {index} ID must be a UUIDv4")
+            elif rule_id in all_ids:
+                error(errors, rel, f"duplicate rule ID {rule_id} also used by {all_ids[rule_id]}")
             else:
-                stack.pop()
-        i += 1
-    if quote:
-        errors.append("unterminated string literal")
-    for opening, opened_line in stack:
-        errors.append(f"line {opened_line}: unclosed {opening}")
-    body_lines = [line.strip() for line in query.splitlines() if line.strip() and not line.strip().startswith("//")]
-    if not body_lines:
-        errors.append("query body is empty")
-    if body_lines and re.fullmatch(r"\|\s*", body_lines[-1]):
-        errors.append("query ends with a dangling pipe")
-    for number, line_text in enumerate(query.splitlines(), 1):
-        stripped = line_text.strip()
-        if stripped.startswith("|") and not re.match(r"^\|\s*[A-Za-z_][A-Za-z0-9_]*\b", stripped):
-            errors.append(f"line {number}: pipe is not followed by a KQL operator")
-    return errors
+                all_ids[rule_id] = str(rel)
+            if doc.get("status") not in VALID_STATUS:
+                error(errors, rel, f"document {index} has unsupported/missing status")
+            if doc.get("level") not in VALID_LEVEL:
+                error(errors, rel, f"document {index} has unsupported/missing level")
+            if "correlation" in doc:
+                corr = doc.get("correlation") or {}
+                for key in ("type", "rules", "group-by", "timespan"):
+                    if key not in corr:
+                        error(errors, rel, f"correlation document {index} missing correlation.{key}")
+                if corr.get("type") not in {"event_count", "value_count", "temporal", "temporal_ordered"}:
+                    error(errors, rel, f"correlation document {index} has unsupported correlation type")
+            else:
+                missing = REQUIRED_RULE_KEYS - set(doc)
+                for key in sorted(missing):
+                    error(errors, rel, f"document {index} missing required Sigma key {key}")
+                detection = doc.get("detection") or {}
+                if not isinstance(detection, dict) or "condition" not in detection:
+                    error(errors, rel, f"document {index} detection must contain a condition")
+                logsource = doc.get("logsource") or {}
+                if not isinstance(logsource, dict) or not any(k in logsource for k in ("category", "product", "service")):
+                    error(errors, rel, f"document {index} logsource must declare category, product or service")
+            name = doc.get("name")
+            if name:
+                if name in all_names:
+                    error(errors, rel, f"duplicate Sigma rule name {name}")
+                all_names.add(name)
 
+    legacy = sorted((ROOT / "detection-queries").rglob("*.kql"))
+    if legacy:
+        errors.append("Legacy KQL files remain in active detection-queries/: " + ", ".join(str(p.relative_to(ROOT)) for p in legacy))
 
-errors, seen = [], {}
-queries = sorted(p for p in QUERY_ROOT.rglob("*.kql") if p.name != "QUERY_TEMPLATE.kql")
+    print(f"Scanned {len(rules)} Sigma YAML files; found {len(all_ids)} unique UUIDv4 identifiers.")
+    try:
+        import yaml  # noqa: F401
+        print("PyYAML syntax parsing: available.")
+    except ImportError:
+        print("PyYAML syntax parsing: unavailable; only limited structural checks ran.")
+    if errors:
+        print("\nQUALITY CHECK FAILURES:")
+        print("\n".join(f" - {item}" for item in errors))
+        return 1
+    print("Structural Sigma metadata checks passed.")
+    print("LIMITATION: Install/use official Sigma JSON schema or pySigma for Sigma semantic validation; this script does not perform backend conversion, tenant schema validation or behavioural testing.")
+    return 0
 
-for path in queries:
-    body = path.read_text(encoding="utf-8")
-    rel = path.relative_to(ROOT)
-    if not body.strip():
-        errors.append(f"{rel}: empty file")
-        continue
-    for field in REQUIRED:
-        if field not in body:
-            errors.append(f"{rel}: missing metadata {field}")
-    match = ID_RE.search(body)
-    if not match:
-        errors.append(f"{rel}: missing/malformed unique ID")
-    elif match.group(1) in seen:
-        errors.append(f"{rel}: duplicate ID {match.group(1)} (also {seen[match.group(1)]})")
-    else:
-        seen[match.group(1)] = str(rel)
-    maturity = MATURITY_RE.search(body)
-    if not maturity or maturity.group(1).strip() not in MATURITY:
-        errors.append(f"{rel}: missing or unrecognized maturity label")
-    if not re.search(r"\b(project|summarize|count|where|join|union|extend|search)\b", body):
-        errors.append(f"{rel}: no recognizable KQL operator in query")
-    if re.search(r"(?i)\b(TODO|REPLACE_ME|YOUR_TENANT_HERE)\b", body):
-        errors.append(f"{rel}: unresolved placeholder")
-    if not body.endswith("\n"):
-        errors.append(f"{rel}: missing final newline")
-    query_body = body.split("\n\n", 1)[-1]
-    errors.extend(f"{rel}: {message}" for message in structural_kql_errors(query_body))
-
-if not queries:
-    errors.append("No KQL files found under detection-queries/")
-
-# Regression checks for the structural lexer itself.
-if structural_kql_errors('DeviceProcessEvents\n| where ProcessCommandLine has "encoded"'):
-    errors.append("structural lexer rejected a simple valid KQL pipeline")
-if not structural_kql_errors('DeviceProcessEvents\n| where ProcessCommandLine has "unterminated'):
-    errors.append("structural lexer failed to detect an unterminated string")
-if not structural_kql_errors('DeviceProcessEvents\n| where (Timestamp > ago(1h)'):
-    errors.append("structural lexer failed to detect an unclosed delimiter")
-
-print(f"Scanned {len(queries)} KQL files; found {len(seen)} unique IDs.")
-if errors:
-    print("\nQUALITY CHECK FAILURES:")
-    print("\n".join(f" - {item}" for item in errors))
-    sys.exit(1)
-print("Metadata and structural KQL checks passed (balanced delimiters, quoted strings, pipeline operators, required fields).")
-print("LIMITATION: Not the official Microsoft Kusto parser, tenant schema validation, or behavioural/lab testing. Queries retain their declared maturity.")
+if __name__ == "__main__":
+    sys.exit(validate())
