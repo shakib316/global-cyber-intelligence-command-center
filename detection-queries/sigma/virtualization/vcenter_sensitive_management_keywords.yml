@@ -1,4 +1,5 @@
 # GCI category: Virtualization
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: VMware vCenter forwarded syslog or equivalent audit stream.
 # Field mapping: Message is a normalized full event/message field; keyword hits are triage pivots, not exploit signatures.
 title: VMware vCenter Sensitive Management Plane Activity Keywords
