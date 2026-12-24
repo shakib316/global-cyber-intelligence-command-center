@@ -3,7 +3,7 @@
 # These are analyst-review candidates, not confirmed malicious indicators or an automatic blocklist.
 # Map DestinationIp and DestinationHostname to fields in the target network telemetry.
 title: Candidate Network IOC Matches — 2026-12-24
-id: 36d7d71d-56e1-4353-a6fd-4fd3ececc7ed
+id: b76dfccc-e24c-41f9-bba0-780300149373
 name: candidate_network_iocs_20261224
 status: experimental
 description: Matches candidate IP addresses and domains extracted from source material; analyst verification is required.
