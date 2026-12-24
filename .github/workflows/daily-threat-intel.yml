@@ -40,7 +40,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install YAML parser for Sigma files\n        run: python -m pip install --disable-pip-version-check PyYAML\n      - name: Validate dashboard, collector, CVE coverage and business classifications
+      - name: Install YAML parser for Sigma files
+        run: python -m pip install --disable-pip-version-check PyYAML
+      - name: Validate dashboard, collector, CVE coverage and business classifications
         run: python scripts/validate_dashboard.py
       - name: Validate Sigma YAML metadata and structure
         run: python scripts/validate_detection_queries.py
@@ -82,7 +84,10 @@ jobs:
         if: steps.freshness.outputs.needs_update == 'true'
         with:
           node-version: "20"
-      - name: Install YAML parser for Sigma files\n        if: steps.freshness.outputs.needs_update == 'true'\n        run: python -m pip install --disable-pip-version-check PyYAML\n      - name: Collect public advisories, research feeds and CISA KEV
+      - name: Install YAML parser for Sigma files
+        if: steps.freshness.outputs.needs_update == 'true'
+        run: python -m pip install --disable-pip-version-check PyYAML
+      - name: Collect public advisories, research feeds and CISA KEV
         if: steps.freshness.outputs.needs_update == 'true'
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
