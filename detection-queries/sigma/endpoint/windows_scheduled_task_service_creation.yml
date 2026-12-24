@@ -1,0 +1,49 @@
+# GCI category: Endpoint & Execution
+# GCI maturity: Draft — process telemetry and command-line field mapping not yet validated.
+# Telemetry: Windows process-creation events with full command-line and parent-process capture.
+# Field mapping: Image, CommandLine, ParentImage and User must be mapped by the target backend.
+# This is a persistence investigation lead; correlate with task/service creation events and approved change windows.
+title: Windows Scheduled Task Or Service Creation Via Administrative Utilities
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a117
+name: windows_scheduled_task_service_creation
+status: experimental
+description: Detects selected command-line patterns used to create or modify scheduled tasks and services.
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_schtasks:
+        Image|endswith: '\\schtasks.exe'
+        CommandLine|contains:
+            - '/create'
+            - '/change'
+    selection_sc:
+        Image|endswith: '\\sc.exe'
+        CommandLine|contains:
+            - ' create '
+            - ' config '
+    selection_powershell:
+        Image|endswith:
+            - '\\powershell.exe'
+            - '\\pwsh.exe'
+        CommandLine|contains:
+            - 'Register-ScheduledTask'
+            - 'New-Service'
+            - 'Set-Service'
+    condition: 1 of selection_*
+fields:
+    - Image
+    - CommandLine
+    - ParentImage
+    - ParentCommandLine
+    - User
+falsepositives:
+    - Legitimate installers, endpoint agents, software deployment and administrator maintenance.
+level: medium
+tags:
+    - attack.persistence
+    - attack.t1053.005
+    - attack.t1543.003
