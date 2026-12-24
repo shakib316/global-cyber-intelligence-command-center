@@ -1,4 +1,5 @@
 # GCI category: Endpoint & Execution
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Telemetry: Windows process-creation events with full command-line capture.
 # Field mapping: CommandLine, Image, ParentImage and User are backend-mapped Sigma fields.
 # Do not alert on one keyword in isolation without signer, parent, user and host context.
