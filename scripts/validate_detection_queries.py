@@ -54,9 +54,9 @@ def validate():
             error(errors, rel, "missing GCI category comment")
         if not re.search(r"^# GCI maturity:", content, re.M):
             error(errors, rel, "missing GCI maturity comment")
-        if re.search(r"(?i)\\b(TODO|REPLACE_ME|YOUR_TENANT_HERE)\\b", content):
+        if re.search(r"(?i)\b(TODO|REPLACE_ME|YOUR_TENANT_HERE)\b", content):
             error(errors, rel, "unresolved placeholder")
-        if re.search(r"(?im)^\\s*(let |DeviceProcessEvents|AuditLogs|CommonSecurityLog|Syslog|AzureDiagnostics)\\b", content):
+        if re.search(r"(?im)^\s*(let |DeviceProcessEvents|AuditLogs|CommonSecurityLog|Syslog|AzureDiagnostics)\b", content):
             error(errors, rel, "vendor query language detected in active Sigma YAML")
         docs = load_yaml_documents(rel, content, errors)
         if docs is None:
