@@ -18,8 +18,12 @@ A GitHub-hosted cyber-intelligence dashboard and daily collection pipeline for v
 - Threat cards with technical context, CVE references, evidence links, and adjacent remediation status.
 - Critical vulnerability watch, searchable/filterable KEV catalogue, historical daily reports, and date navigation.
 - IOC candidate extraction for analyst verification; candidates are not blocklists.
-- KQL detection-query library with maturity labels and static metadata checks.
+- Sigma YAML detection-rule library, grouped by use case, with rule metadata, comments and quality checks.
 - GitHub Actions for daily collection, dashboard validation, query-library checks, and GitHub Pages deployment.
+
+## Detection engineering standard
+
+The active detection library uses Sigma YAML only (Sigma Rule Specification 2.1.0). Rules are grouped by use case rather than SIEM platform. Platform-specific conversion is a separate deployment step; KQL, SPL and YARA-L are not authored or displayed as active library rules. Some legacy inventory/analytics queries may be retired where they cannot be represented accurately as event-based Sigma rules.
 
 ## Collection and reporting model
 

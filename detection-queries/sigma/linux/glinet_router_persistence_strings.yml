@@ -1,0 +1,41 @@
+# GCI category: Linux & Persistence
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
+# Telemetry: Linux process creation and/or auditd execution events from affected GL.iNet devices.
+# Field mapping: CommandLine must contain the executed command; syslog-only message ingestion needs a backend mapping.
+# Strings are campaign/firmware-specific leads, not universal malware signatures.
+title: GL.iNet Router Suspicious Persistence Or Malware Command Strings
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a105
+name: glinet_persistence_strings
+status: experimental
+description: Flags selected command strings associated with a reported GL.iNet router persistence investigation.
+references:
+    - https://www.gl-inet.com/en-eu/blogs/blog/glinet-security-notice-2026-11-20
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    category: process_creation
+    product: linux
+    definition: Requires command-line process telemetry from the router or forwarded audit events.
+detection:
+    selection:
+        CommandLine|contains:
+            - 'crond -i /tmp/.log'
+            - 'ni.sh'
+            - 'gl-helper'
+            - 'urandom_seed'
+            - 'authorized_keys'
+    condition: selection
+fields:
+    - CommandLine
+    - ParentCommandLine
+    - User
+    - Image
+    - host.name
+falsepositives:
+    - Legitimate cron jobs, firmware updates and administrator SSH-key maintenance.
+level: high
+tags:
+    - attack.persistence
+    - attack.t1053.003
+    - attack.execution

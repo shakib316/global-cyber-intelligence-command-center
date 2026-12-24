@@ -1,23 +1,23 @@
-# Detection Query Changelog
+# Sigma Detection Rule Changelog
 
-Record every new query, material logic/schema change, maturity promotion and retirement. Link the pull request or commit where possible.
+Record every new rule, material logic/schema change, maturity promotion and retirement. Link the pull request or commit where possible.
 
-## 2026-11-22
-- Created categorized KQL library and imported query examples from the 22-Nov-2026 report.
-- Added baseline hunts for PowerShell, SSH authentication failures and rare firewall destinations.
-- Added Draft maturity labels and schema/false-positive guidance.
-- Added GitHub Actions static metadata and unique-ID quality checks. These do not parse KQL or test tenant data.
-
-## 2026-11-24
-- Added seven Draft KQL hunts from the 24-Nov-2026 radar: N-able Mail Assure SSRF egress, MONAI Label path traversal, Xen Orchestra empty-token auth bypass/IOCs, GL.iNet persistence, Wing FTP session enumeration, Idunno.AntiCsrf IIS/DLL, and payment-workflow sequence correlation.
-- Updated the README query registry and added the network/infrastructure category.
-- All new queries remain Draft; custom schemas and thresholds require tenant mapping, syntax validation and positive/negative test fixtures.
+## 2026-12-24 — Sigma migration
+- Adopted Sigma YAML as the sole detection-rule authoring standard across the master instructions, reporting standard, quality standard, architecture and live dashboard.
+- Replaced the KQL-based Detection Queries tab with searchable use-case categories and expandable, copyable Sigma YAML.
+- Added commented Draft Sigma rules for endpoint execution/persistence, identity, Linux, network, cloud/container, vulnerability exploitation, virtualization and business-process abuse.
+- Consolidated the payment-change/payment-release sequence into a Sigma multi-document temporal correlation rule.
+- Replaced collector-generated KQL IOC hunts with analyst-review Sigma YAML candidates; candidates are not verified IOCs or automatic blocklists.
+- Removed legacy KQL templates, active hunts and generated KQL artifacts. Historical daily reports remain dated audit records and are not rewritten.
+- Retired rare-destination frequency analysis because its rarity/cardinality logic is environment-specific and cannot be preserved accurately as a simple portable event rule.
+- Retired software inventory review because it is an inventory pivot, not an event-based detection.
+- Added Sigma YAML structural validation and GitHub Actions quality checks. Current rules remain Draft; no tenant validation, backend conversion, lab testing or deployment is claimed.
 
 ## Entry template
 - Date:
-- Query ID:
+- Sigma rule ID:
 - Change: Added / Updated / Promoted / Retired
 - Reason and source:
-- Schema or logic changes:
+- Logsource / field mapping changes:
 - Validation evidence:
 - Reviewer:

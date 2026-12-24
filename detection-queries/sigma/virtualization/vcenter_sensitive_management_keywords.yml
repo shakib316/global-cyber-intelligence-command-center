@@ -1,0 +1,36 @@
+# GCI category: Virtualization
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
+# Telemetry: VMware vCenter forwarded syslog or equivalent audit stream.
+# Field mapping: Message is a normalized full event/message field; keyword hits are triage pivots, not exploit signatures.
+title: VMware vCenter Sensitive Management Plane Activity Keywords
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a108
+name: vcenter_management_keywords
+status: experimental
+description: Surfaces selected vCenter identity, directory and administrative operation strings for investigation.
+references:
+    - https://docs.vmware.com/
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    product: vmware
+    service: vcenter
+    definition: Forward vCenter management-plane audit/syslog events; map raw syslog message to Message.
+detection:
+    keywords:
+        - 'administrator@vsphere.local'
+        - 'SAML'
+        - 'vmdir'
+        - 'data.mdb'
+        - 'CreateUser'
+        - 'AddUser'
+        - 'Login'
+    condition: keywords
+fields:
+    - host.name
+    - source.ip
+    - user
+    - Message
+falsepositives:
+    - Normal SSO, directory service, administrative login and configuration activity.
+level: low

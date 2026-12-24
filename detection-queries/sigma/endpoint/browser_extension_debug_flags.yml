@@ -1,0 +1,42 @@
+# GCI category: Endpoint & Execution
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
+# Telemetry: Windows process-creation events (Sysmon Event ID 1, EDR, or equivalent).
+# Field mapping: Image, CommandLine, ParentImage and User must be mapped by the target backend.
+# Heuristic only: these flags are also used by developers, browser automation and approved extension deployment.
+title: Browser Started With Extension Loading Or Remote Debugging Flags
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a101
+name: browser_extension_debug_flags
+status: experimental
+description: Identifies browser processes started with extension-loading or remote-debugging command-line flags.
+references:
+    - https://www.chromium.org/developers/how-tos/run-chromium-with-flags/
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    category: process_creation
+    product: windows
+detection:
+    selection_image:
+        Image|endswith:
+            - '\chrome.exe'
+            - '\msedge.exe'
+            - '\brave.exe'
+    selection_flags:
+        CommandLine|contains:
+            - '--load-extension'
+            - '--remote-debugging-port'
+            - '--remote-debugging-pipe'
+    condition: all of selection_*
+fields:
+    - Image
+    - CommandLine
+    - ParentImage
+    - User
+falsepositives:
+    - Approved browser automation, QA testing and developer workflows.
+    - Enterprise-managed browser extension deployment.
+level: medium
+tags:
+    - attack.execution
+    - attack.t1059

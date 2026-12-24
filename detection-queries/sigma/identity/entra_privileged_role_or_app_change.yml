@@ -1,0 +1,46 @@
+# GCI category: Identity & Access
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
+# Telemetry: Microsoft Entra ID audit events exported to the SIEM.
+# Field mapping: ActivityDisplayName, Category, InitiatedBy and TargetResources are vendor event fields;
+# map them to the Sigma fields below in the backend pipeline. Event names can vary by tenant/API version.
+title: Entra ID Privileged Role Or Application Configuration Change
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a103
+name: entra_privileged_app_change
+status: experimental
+description: Detects selected Entra ID role-management and application-management changes for analyst review.
+references:
+    - https://learn.microsoft.com/entra/identity/monitoring-health/concept-audit-logs
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    product: azure
+    service: auditlogs
+    definition: Microsoft Entra audit logs; confirm event export and map source fields to Sigma fields.
+detection:
+    selection_category:
+        Category:
+            - RoleManagement
+            - ApplicationManagement
+            - DirectoryManagement
+    selection_activity:
+        ActivityDisplayName|contains:
+            - 'Add member to role'
+            - 'Add eligible member to role'
+            - 'Add owner to application'
+            - 'Add service principal'
+            - 'Consent to application'
+    condition: all of selection_*
+fields:
+    - ActivityDisplayName
+    - InitiatedBy
+    - TargetResources
+    - Result
+    - CorrelationId
+falsepositives:
+    - Approved IAM administration, access reviews and application onboarding.
+    - Emergency privileged access or documented change windows.
+level: high
+tags:
+    - attack.persistence
+    - attack.privilege_escalation

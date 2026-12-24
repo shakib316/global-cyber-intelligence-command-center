@@ -19,7 +19,7 @@ Public advisory, research and vendor feeds
 | intel/latest.json | Pointer to the current dated snapshot and report |
 | intel/snapshots/YYYY/MM/DD.json | Daily structured intelligence, source health, KEV and candidate IOC data |
 | intel/source-health-state.json | Per-source last attempt, last success and consecutive failure state |
-| detection-queries/ | Microsoft Sentinel / Defender KQL query library |
+| detection-queries/ | Sigma YAML rule library grouped by detection use case |
 | reports/YYYY/MM/DD.md | Analyst-facing dated briefing |
 
 The browser loads the latest snapshot through intel/latest.json. Historical reports are discovered from the repository archive. Detection query files are fetched from the repository when the analyst opens the query library.
@@ -54,7 +54,7 @@ Automated checks cover repository structure, latest snapshot integrity, collecto
 The current checks do not replace:
 - browser-driven end-to-end tests across desktop/tablet/mobile;
 - screen-reader, keyboard-only and manual contrast review;
-- official KQL parser validation;
+- official Sigma schema/pySigma validation;
 - positive/negative execution against representative query fixtures in each SIEM;
 - tenant schema and telemetry readiness checks;
 - analyst review of every attribution, IOC reputation and remediation claim;

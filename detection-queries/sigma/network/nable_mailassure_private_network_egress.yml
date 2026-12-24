@@ -1,0 +1,40 @@
+# GCI category: Network & Egress
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
+# Telemetry: Firewall or network-flow connection events from self-hosted Mail Assure Local Cloud servers.
+# Define the custom Sigma placeholder %MailAssureServers% in the conversion pipeline with the server IP list.
+# Hosted Cloud customers cannot observe provider-side egress from their own perimeter logs; this rule does not cover them.
+# A single connection may be benign. Investigate unexpected destinations, ports and process context.
+title: Mail Assure Local Cloud Server Connecting To Private Network Destinations
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a106
+name: mailassure_private_egress
+status: experimental
+description: Identifies private-address egress from explicitly scoped self-hosted Mail Assure Local Cloud servers.
+references:
+    - https://me.n-able.com/s/security-advisory/aArVy0000002mrlKAA
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+logsource:
+    category: network_connection
+    definition: Perimeter firewall or network-flow logs; source.ip must identify a scoped Mail Assure server.
+detection:
+    selection_source:
+        SourceIp|expand: '%MailAssureServers%'
+    selection_private_destination:
+        DestinationIp|cidr:
+            - '10.0.0.0/8'
+            - '172.16.0.0/12'
+            - '192.168.0.0/16'
+    condition: all of selection_*
+fields:
+    - SourceIp
+    - DestinationIp
+    - DestinationPort
+    - Protocol
+    - Initiated
+falsepositives:
+    - Expected LDAP, DNS, mail, monitoring and internal service traffic.
+level: medium
+tags:
+    - attack.initial_access
+    - attack.t1190

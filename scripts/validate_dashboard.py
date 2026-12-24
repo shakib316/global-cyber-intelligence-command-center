@@ -40,7 +40,7 @@ if health_state_path.exists():
         failures = record.get("consecutive_failures", 0)
         if not isinstance(failures, int) or failures < 0:
             raise SystemExit("Invalid consecutive failure counter for " + str(name))
-required = ["criticalVulnList", "prepareBriefing", "businessList", "queryGrid", "loadQueries", "reportPicker", "loadReportPath", "threatPrev", "businessPrev", "kevPrev", "cisa_kev_catalog", "CVERecord?id=", "kevStatus", "queriesLoaded", "const groups={}", "globalSearchPanel", "globalSearch", "globalScope", "kevSearch", "kevVendor", "kevDueFilter", "priorityFilter", "v.vulnerabilityName", "function globalSearch", "function filteredKev", "const remediationBlock=", "oldestReport", "intel\\/daily", "remediation_guidance", "No specific fix identified in retrieved source text", "function kevHtml", "function kevAction", "function itemHtml", "function businessCard", "function businessSignificance", "vendor_remediation", "LINKED VENDOR ADVISORY", "Article text retrieved", "What to verify next", "businessDetail", "businessClear", "knownRansomwareCampaignUse", "Evidence ", "last_success_at", "last_attempt_at", "duration_ms", "consecutive_failures", "collection_result", "health_state"]
+required = ["criticalVulnList", "businessList", "queryGrid", "loadQueries", "reportPicker", "loadReportPath", "threatPrev", "businessPrev", "kevPrev", "cisa_kev_catalog", "CVERecord?id=", "kevStatus", "queriesLoaded", "const groups={}", "globalSearchPanel", "globalSearch", "globalScope", "kevSearch", "kevVendor", "kevDueFilter", "priorityFilter", "v.vulnerabilityName", "function globalSearch", "function filteredKev", "const remediationBlock=", "oldestReport", "intel\\/daily", "remediation_guidance", "No specific fix identified in retrieved source text", "function kevHtml", "function kevAction", "function itemHtml", "function businessCard", "function businessSignificance", "vendor_remediation", "LINKED VENDOR ADVISORY", "Article text retrieved", "What to verify next", "businessDetail", "businessClear", "knownRansomwareCampaignUse", "Evidence ", "last_success_at", "last_attempt_at", "duration_ms", "consecutive_failures", "collection_result", "health_state"]
 required.extend(["async function fetchWithRetry", "X-RateLimit-Remaining", "Retry-After", "fetchWithRetry(API+", "fetchWithRetry(\"https://raw.githubusercontent.com/"])
 if "CANDIDATE FIXED RELEASE · NOT VERIFIED" not in html or "candidate_fixed_releases" not in html:
     raise SystemExit("KEV remediation panel does not display unverified fixed-release candidates")
@@ -470,9 +470,10 @@ briefing_sections = (
     "## 4) ACTION CHECKLIST",
     "## 5) QUIET-DAY / VERIFICATION NOTE",
 )
-briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Microsoft Sentinel KQL detection query | Source links/confidence |"
+briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Sigma rule reference | Source links/confidence |"
+legacy_briefing_table = "| Threat/name | Short description | CVE(s) | Affected products/versions | Urgency/verified exploit or KEV status | How to detect (telemetry/fields/behaviour) | How to fix (patch/workaround/containment) | Microsoft Sentinel KQL detection query | Source links/confidence |"
 missing_briefing = [section for section in briefing_sections if section not in daily_report]
-if missing_briefing or briefing_table not in daily_report:
+if missing_briefing or (briefing_table not in daily_report and legacy_briefing_table not in daily_report):
     raise SystemExit("Latest daily report does not match the 25 November briefing baseline: " + ", ".join(missing_briefing or ["missing nine-column threat table"]))
 if "## Feed health" in daily_report or "## Advisories, campaigns and research" in daily_report:
     raise SystemExit("Raw collector/feed-health dump must not be published as the daily briefing")
@@ -544,10 +545,7 @@ if not business_sources:
     raise SystemExit("No cyber-business sources are represented in source_health")
 report_date = pointer.get("date_ist", pointer["date_utc"])
 report_path = root / "reports" / report_date[:4] / report_date[5:7] / (report_date[8:10] + ".md")
-if report_path.exists():
-    report = report_path.read_text(encoding="utf-8")
-    if "Sentinel KQL" in report and "prepareBriefing" not in html:
-        raise SystemExit("Report contains query section but dashboard lacks inline-query renderer")
+# Historical reports are immutable audit records; current reporting and live rules use Sigma.
 
 print("Dashboard checks passed: unique DOM IDs, latest/newer/older/oldest date navigation, historical report discovery, global search, filters, detailed threat/business cards, adjacent remediation, full KEV actions, JavaScript and collector syntax.")
 print("Full CISA KEV records:", len(kev), "| titles present:", len(kev), "| duplicate CVEs:", len(kev_ids) - len(set(kev_ids)))

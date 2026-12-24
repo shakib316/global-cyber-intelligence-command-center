@@ -22,14 +22,14 @@ Use the 23 Nov reference layout and keep this table first. Keep one row per dist
 5. Urgency / verified exploitation / KEV status
 6. How to detect (specific telemetry, fields and behaviour)
 7. How to fix (specific patch, version, workaround or containment)
-8. Microsoft Sentinel KQL detection query
+8. Sigma rule reference
 9. Source links / confidence
 
 Formatting rules:
 - Keep each cell short and informative; use short bold lead-ins for status/version where useful.
 - No CVE: write **None disclosed**. Unknown version: **Not disclosed**. Do not invent.
 - Query cell should show a compact query identifier and one-line purpose, e.g. **Q1 — egress IOC hunt**. The full query lives in the expandable query library below, not a huge code block inside the table.
-- Every threat row must have useful detection and concrete remediation. If there is no meaningful customer-side detection (e.g. third-party exfiltration), say so plainly; never imply KQL can detect activity outside the tenant.
+- Every threat row must have useful detection and concrete remediation. If there is no meaningful customer-side detection (e.g. third-party exfiltration), say so plainly; never imply Sigma can detect activity outside the tenant.
 - Keep source links close to the claim and confidence specific to the evidence.
 
 ### 2) TODAY'S THREATS — concise, individually structured write-ups
@@ -40,20 +40,22 @@ Use a separate heading for each distinct threat. Keep a consistent order and lab
 - **CVE / severity / KEV** (only verified; otherwise say not disclosed/not confirmed)
 - **Detect** (logs, event IDs, fields, behaviours; name telemetry prerequisites)
 - **Fix / contain** (specific version, configuration, isolation or credential action; if no fix exists, state **No patch available** only when verified; otherwise **No fix confirmed in reviewed sources**)
-- **KQL** (query ID and purpose; full query in expandable query library)
+- **Sigma** (rule ID and purpose; full rule in expandable library)
 - **Confidence / attribution** (separate confidence in event from confidence in attribution)
 - **Sources**
 Use concise threat cards/sections, not long narrative essays. Include relevant ransomware/breach, APT/ATT&CK and AI-enabled activity only when material and sourced. Label carry-forward stories clearly and do not misrepresent their original publication date as new.
 
-### Detection query library — nested under Today's Threats
-- Place full queries in separate expandable details blocks with a short summary: Q1 — product: detection purpose.
-- Each query block contains: purpose, data source/table, assumed schema, query maturity, KQL code and interpretation/tuning notes.
-- Reference the same Q-number in the threat table and threat write-up. No orphan query and no threat with a dangling query reference.
-- Use Microsoft Sentinel / Defender KQL only. Do not add SPL or YARA-L query variants to this repository.
-- Never invent table/field names as if tenant-confirmed. Clearly label assumed schemas and use illustrative queries when no tenant schema is available.
-- If no meaningful query is possible, state why and do not create a misleading placeholder.
-- Query maturity must be honest: **Draft**, **Schema-checked**, **Syntax-validated**, **Lab-tested**, **Production-approved** or **Retired**. Static lint is not Kusto parser validation, tenant validation, lab testing or production approval.
-- Every full Sentinel query MUST be rendered as a fenced code block using the exact opening line ` ```kql ` and the exact closing line ` ``` ` on its own line. Opening and closing delimiters MUST match; a tilde fence closing a backtick fence is invalid. Do not use plain text, inline backticks, indented code, `~~~kusto`, or unlabeled fences for full KQL. Put each query in its own clearly titled/expandable block directly within the Today's Threats section. The table may contain only a short Q# reference and purpose. Before publishing, assert that every opening ` ```kql ` has a matching closing ` ``` ` and that no `~~~` fence remains in the report. Keep query text readable and free of Markdown table-pipe corruption.
+### Sigma detection library — nested under Today's Threats
+- Place full Sigma YAML rules in separate expandable blocks with a short summary: rule ID — category: detection purpose.
+- Each rule block contains purpose, Sigma rule ID, logsource, required telemetry, field-mapping assumptions, maturity, YAML rule and interpretation/tuning notes.
+- Reference the same Sigma rule ID in the threat table and threat write-up. No orphan rule and no threat with a dangling reference.
+- Use official Sigma YAML only for authored rules. Do not include Sigma, SPL, YARA-L or vendor-specific query text in the active detection library.
+- Follow the official Sigma Rule Specification (currently 2.1.0): https://sigmahq.io/sigma-specification/specification/sigma-rules-specification.html. Use .yml filenames and unique UUIDv4 identifiers.
+- Never invent field names as if tenant-confirmed. Document source schema assumptions and backend field mapping in YAML comments.
+- If a behaviour is not representable as an event-based Sigma rule (for example, an asset inventory lookup), do not create a misleading rule. Retire it from the active library and explain the limitation.
+- Use Sigma correlation rules for genuine multi-event sequences where supported; keep constituent event rules independently understandable.
+- Maturity labels: Draft, Schema-checked, Sigma-validated, Backend-converted, Lab-tested, Production-approved or Retired. Static YAML lint is not Sigma schema validation, and conversion is not execution.
+- Display the complete YAML as a readable, copyable code block. Keep comments that explain telemetry, assumptions, false positives and tuning.
 
 ### 3) CYBERSECURITY BUSINESS & INDUSTRY NEWS — mandatory daily section
 This section must appear every day, even when no qualifying item is found.
@@ -72,14 +74,14 @@ Split into **Immediate — today** and **This week**. Every action must map to a
 - State whether the day is quiet or material.
 - List important source failures/unavailable pages and what was verified through mirrors or secondary sources.
 - Separate known facts from unknown scope, attribution, affected versions and IOCs.
-- Explicitly say when no meaningful fix, IOC or KQL is available.
+- Explicitly say when no meaningful fix, IOC or Sigma is available.
 - Add a short acronym glossary only when needed.
 
 ## 3. Consistency and readability checks — mandatory before publishing
 - Dates: report title, generation timestamp, coverage window, incident date, source publication date and carry-forward labels agree.
 - Threats: CVE, CVSS version/score, affected versions, fixed version, KEV status, due date and exploit status do not contradict one another.
 - Sources: each material claim has a direct source; primary sources are preferred; link text identifies the publisher/event.
-- Detection: telemetry required by the query is named in the write-up; query ID matches the correct threat; no false claim that a query was executed.
+- Detection: telemetry required by the query is named in the write-up; Sigma rule ID matches the correct threat; no false claim that a rule was validated or executed.
 - Remediation: actionable and product/version-specific where available; distinguish a fix from a mitigation and a due date from patch availability.
 - Labels: use consistent concise labels and confidence vocabulary; do not use “critical” as a generic adjective without explaining whether it is CVSS, vendor severity or operational urgency.
 - Formatting: Markdown table renders; code fences balance; expandable query blocks open/close; no duplicate section numbers; no broken links; avoid excessively wide tables where possible.

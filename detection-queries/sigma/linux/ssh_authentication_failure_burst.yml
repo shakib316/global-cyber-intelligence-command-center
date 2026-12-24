@@ -1,0 +1,42 @@
+# GCI category: Linux & Persistence
+# GCI maturity: Draft — source parser, source.ip extraction and backend correlation support not validated.
+# Original hunt window: 1 hour. Original threshold: at least 10 failures grouped by host and source address.
+# Use Sigma correlation rather than legacy condition-pipe aggregation; target backend must support event_count.
+title: Repeated SSH Authentication Failures From A Single Source
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a104
+status: experimental
+description: Detects at least 10 SSH authentication failures from one source address to one host within one hour.
+author: GCI Detection Engineering
+date: 2026-12-24
+modified: 2026-12-24
+correlation:
+    type: event_count
+    rules:
+        - ssh_auth_failure
+    group-by:
+        - host.name
+        - source.ip
+    timespan: 1h
+    condition:
+        gte: 10
+falsepositives:
+    - Vulnerability scanners and approved password-audit tools.
+    - Misconfigured automation, stale credentials and legitimate administrator mistakes.
+level: medium
+---
+# Constituent event rule: one SSH authentication failure.
+# Telemetry: Linux sshd auth logs. The parser must extract source.ip and host.name from raw syslog.
+title: SSH Authentication Failure Event
+id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a118
+name: ssh_auth_failure
+logsource:
+    product: linux
+    service: sshd
+    definition: Linux auth logs from sshd; parser must extract source.ip and host.name.
+detection:
+    selection:
+        message|contains:
+            - 'Failed password'
+            - 'authentication failure'
+            - 'Invalid user'
+    condition: selection

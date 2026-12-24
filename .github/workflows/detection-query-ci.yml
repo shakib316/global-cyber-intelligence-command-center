@@ -1,4 +1,4 @@
-name: Detection Query Quality Checks
+name: Sigma Rule Quality Checks
 
 on:
   push:
@@ -37,11 +37,13 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install pySigma for official Sigma parsing
+        run: python -m pip install --disable-pip-version-check pysigma
       - name: Set up Node for dashboard JavaScript syntax checks
         uses: actions/setup-node@v4
         with:
           node-version: "20"
       - name: Validate dashboard, collector, CVE extraction and business classification
         run: python scripts/validate_dashboard.py
-      - name: Validate detection query metadata and KQL structure
+      - name: Validate Sigma YAML metadata and structure
         run: python scripts/validate_detection_queries.py

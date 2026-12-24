@@ -49,7 +49,7 @@ def extract(start, end):
 
 esc_expr = extract("const esc=s=>", ";\nconst safeUrl=u=>")
 url_expr = extract("const safeUrl=u=>", ";\nconst fmt=")
-inline_md = "function inlineMd(s){" + extract("function inlineMd(s){", "\n\nfunction prepareBriefing")
+inline_md = "function inlineMd(s){" + extract("function inlineMd(s){", "\n\nfunction markdown")
 markdown = "function markdown(src){" + extract("function markdown(src){", "\n\nfunction kevAction")
 harness = """
 const assert = require('node:assert/strict');
