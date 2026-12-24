@@ -1,4 +1,5 @@
 # GCI category: Business-Process Abuse
+# GCI maturity: Draft — Sigma schema, source field mapping and backend support not yet validated.
 # Sigma correlation rule: both source event rules must be available to the conversion backend.
 # Correlation support is backend-dependent. Validate field aliases and time-window semantics before deployment.
 # The original hunt used a one-hour window; this rule preserves that window and beneficiary grouping.
@@ -22,30 +23,3 @@ correlation:
 falsepositives:
     - Approved beneficiary updates followed by scheduled payment runs.
 level: high
----
-# Constituent rule: sensitive beneficiary/approval change.
-title: Sensitive Payment Beneficiary Or Approval Configuration Change
-id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a114
-name: payment_beneficiary_change
-logsource:
-    product: payment_platform
-    service: audit
-detection:
-    selection:
-        EventType:
-            - BeneficiaryChanged
-            - BankDetailsChanged
-            - ApprovalRuleChanged
-    condition: selection
----
-# Constituent rule: payment release.
-title: Payment Release Event For Beneficiary
-id: 3d19d9c1-55f7-4b2f-9a2e-01a9e4c5a115
-name: payment_release
-logsource:
-    product: payment_platform
-    service: audit
-detection:
-    selection:
-        EventType: PaymentReleased
-    condition: selection
