@@ -40,7 +40,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "20"
-      - name: Install YAML parser for Sigma files
+      - name: Install pySigma for official Sigma parsing
         run: python -m pip install --disable-pip-version-check pysigma
       - name: Validate dashboard, collector, CVE coverage and business classifications
         run: python scripts/validate_dashboard.py
@@ -84,7 +84,7 @@ jobs:
         if: steps.freshness.outputs.needs_update == 'true'
         with:
           node-version: "20"
-      - name: Install YAML parser for Sigma files
+      - name: Install pySigma for official Sigma parsing
         if: steps.freshness.outputs.needs_update == 'true'
         run: python -m pip install --disable-pip-version-check pysigma
       - name: Collect public advisories, research feeds and CISA KEV
