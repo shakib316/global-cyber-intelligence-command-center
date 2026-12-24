@@ -54,7 +54,7 @@ Automated checks cover repository structure, latest snapshot integrity, collecto
 The current checks do not replace:
 - browser-driven end-to-end tests across desktop/tablet/mobile;
 - screen-reader, keyboard-only and manual contrast review;
-- official KQL parser validation;
+- official Sigma schema/pySigma validation;
 - positive/negative execution against representative query fixtures in each SIEM;
 - tenant schema and telemetry readiness checks;
 - analyst review of every attribution, IOC reputation and remediation claim;
