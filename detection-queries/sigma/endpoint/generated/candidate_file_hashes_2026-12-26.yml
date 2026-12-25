@@ -1,0 +1,29 @@
+# GCI category: Endpoint & Execution
+# GCI maturity: Draft — extracted hash candidates; verify hash algorithm, provenance and file context.
+# These are analyst-review candidates, not confirmed malicious files or an automatic quarantine list.
+# Map Hashes to the EDR/Sysmon hash field format used by the target backend.
+title: Candidate File Hash Matches — 2026-12-26
+id: 02acdefa-9a4f-420c-8bfc-08c1c43dfa1f
+name: candidate_file_hashes_20261226
+status: experimental
+description: Matches candidate file hashes extracted from source material; analyst verification is required.
+author: GCI automated collector
+date: 2026-12-26
+modified: 2026-12-26
+logsource:
+    category: file_event
+    product: windows
+    definition: Endpoint file telemetry with hash collection enabled.
+detection:
+    selection:
+        Hashes|contains:
+            - "d7f2db3b224f3a5fe4365534d3c64bbf893f5329beabd698d3c65fb93964d01d"
+    condition: selection
+fields:
+    - host.name
+    - file.path
+    - file.name
+    - Hashes
+falsepositives:
+    - Rebuilt binaries, hash-format differences and incorrectly classified source indicators.
+level: medium
