@@ -1,0 +1,34 @@
+# GCI category: Network & Egress
+# GCI maturity: Draft — extracted IOC candidates; verify every value against its original source.
+# These are analyst-review candidates, not confirmed malicious indicators or an automatic blocklist.
+# Map DestinationIp and DestinationHostname to fields in the target network telemetry.
+title: Candidate Network IOC Matches — 2026-12-31
+id: 8df1e0f3-07f2-4619-ae34-5d27fc69bd73
+name: candidate_network_iocs_20261231
+status: experimental
+description: Matches candidate IP addresses and domains extracted from source material; analyst verification is required.
+references:
+    - "https://thehackernews.com/2026/12/cryraster-hides-64-mb-windows-installer.html"
+    - "https://thehackernews.com/2026/12/new-macos-rpg-stealer-poses-as-chrome.html"
+    - "https://www.bleepingcomputer.com/news/security/fake-it-support-hackers-moved-44-gb-of-data-to-the-cloud-in-80-minutes/"
+    - "https://www.bleepingcomputer.com/news/security/princess-cruises-phishing-emails-use-real-customer-booking-data/"
+author: GCI automated collector
+date: 2026-12-31
+modified: 2026-12-31
+logsource:
+    category: network_connection
+    definition: Network connection telemetry with destination IP and hostname/domain fields.
+detection:
+    selection_domain:
+        DestinationHostname:
+            - "princesscruises.com"
+            - "services.app"
+    condition: 1 of selection_*
+fields:
+    - SourceIp
+    - DestinationIp
+    - DestinationHostname
+    - DestinationPort
+falsepositives:
+    - Shared hosting, CDNs, benign redirects, stale indicators and reused infrastructure.
+level: medium
